@@ -38,7 +38,7 @@ const eventsConfig = [
         title: "SF Indian Music Project @ Fremont",
         date: "2026-12-12",
         time: "2:00 PM PT",
-        location: "Fremont, CA (Location TBD)",
+        location: "Chai Shai, 39133 Fremont Hub Courtyard, Fremont, CA",
         description: "Get ready for an afternoon of fantastic food, great company, and stripped-down melodies! We are hosting a casual, community acoustic jam in Fremont, and you're invited to be part of the music. 🚫 No Speakers Allowed 🚫 No Microphones or Amps 🎸 Acoustic Instruments Only. Family-friendly, all ages welcome!",
         url: "https://fanfly.live/shows/314",
         type: "Acoustic Jam",
