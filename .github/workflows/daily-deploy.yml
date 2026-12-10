@@ -2,7 +2,7 @@ name: Daily Deploy to GitHub Pages
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '0 0,12 * * *'
   workflow_dispatch:
   push:
     branches: ["main"]
