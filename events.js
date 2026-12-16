@@ -1,6 +1,17 @@
 // Events configuration for SF Indian Music Project
 const eventsConfig = [
     {
+        id: 38,
+        title: "SFIMP @ Dublin",
+        date: "2027-05-08",
+        time: "4:00 PM PT",
+        location: "Emerald Glen Park, 4201 Central Parkway, Dublin, CA",
+        description: "Get ready for an evening of great company, and stripped-down melodies! We are hosting a casual, community acoustic jam and you're invited to be part of the music. Whether you want to belt out your favorite Bollywood classics, harmonize on some South Asian fusion tracks, or just sit back and enjoy the vibes, this is the perfect space to connect and create. 🚫 No Speakers Allowed 🚫 No Microphones or Amps 🎸 Acoustic Instruments Only. Family-friendly, all ages welcome!",
+        url: "https://fanfly.live/shows/326",
+        type: "Acoustic Jam",
+        isFree: true
+    },
+    {
         id: 37,
         title: "SFIMP Bollywood Jam @ Sacramento",
         date: "2027-02-20",
