@@ -364,8 +364,10 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.875rem 2.25rem;
+    padding: 0.875rem 1.75rem;
+    min-width: 210px;
     background: var(--accent);
+    border: 1px solid var(--accent);
     color: #FFFFFF;
     font-size: 0.8125rem;
     font-weight: 500;
@@ -379,6 +381,7 @@ body {
 
 .h2-hero-cta:hover {
     background: var(--accent-hover);
+    border-color: var(--accent-hover);
     box-shadow: var(--elevation-3);
     transform: translateY(-1px);
 }
@@ -388,7 +391,8 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    padding: 0.875rem 2rem;
+    padding: 0.875rem 1.75rem;
+    min-width: 210px;
     background: transparent;
     color: var(--text);
     border: 1px solid var(--border);
