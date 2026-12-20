@@ -267,7 +267,7 @@
             statusEl.className = "ch-status" + (isError ? " error" : "");
         }
         function fetchJson(url) {
-            return fetch(url).then(function (r) { return r.json(); });
+            return fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); });
         }
         function showSong(song) {
             state.lines = song.lines;
