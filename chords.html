@@ -205,7 +205,7 @@
             return n;
         }
         var SECTION_LABELS = { verse: "Verse", chorus: "Chorus", bridge: "Bridge", intro: "Intro", outro: "Outro", prechorus: "Pre-Chorus", postchorus: "Post-Chorus", interlude: "Interlude", solo: "Solo", instrumental: "Instrumental" };
-        var SECTION_WORD = /^(intro|verse|chorus|bridge|outro|pre[-\s]?chorus|post[-\s]?chorus|interlude|solo|instrumental|hook|refrain|break|ending)\b/i;
+        var SECTION_WORD = /^(intro|verse|chorus|bridge|outro|pre[-\s]?chorus|post[-\s]?chorus|interlude|solo|instrumental|hook|refrain|break|ending|mukhda|antara)\b/i;
 
         function renderSheet() {
             if (!state.lines) return;
@@ -254,6 +254,7 @@
             if (meta.capo) metaBits.push("Capo <strong>" + meta.capo + "</strong>");
             if (meta.difficulty) metaBits.push("Difficulty: " + meta.difficulty);
             if (meta.tuning) metaBits.push("Tuning: " + meta.tuning);
+            if (meta.rating) metaBits.push("Rated <strong>" + meta.rating + " / 5</strong>" + (meta.votes ? " (" + meta.votes + " reviews)" : ""));
             $("ch-song-meta").innerHTML = metaBits.join(" &middot; ");
         }
 
@@ -289,6 +290,7 @@
             var params = new URLSearchParams();
             if (song.source === "ug" && song.credit) params.set("ug", song.credit.url);
             if (song.source === "chordie" && song.id) params.set("song", song.id);
+            if (song.source === "igt" && song.credit) params.set("igt", song.credit.url);
             history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params.toString() : ""));
             $("ch-song-wrap").scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -329,12 +331,15 @@
                     if (!song || song.error) throw new Error("tab failed");
                     showSong(song);
                 }).catch(function () {
-                    setStatus("That chart would not load from Ultimate Guitar - trying Chordie instead...");
-                    fetchJson(API + "/chordie-search?q=" + encodeURIComponent((r.song || "") + " " + (r.artist || ""))).then(function (data) {
-                        if (data && data.results && data.results.length) { loadResult(data.results[0], null); }
-                        else setStatus("Could not load that chart. Pick another version from the list.", true);
-                    }).catch(function () { setStatus("Could not load that chart. Pick another version from the list.", true); });
+                    setStatus("That chart would not load from Ultimate Guitar - trying other sources...");
+                    fallbackSearch(((r.song || "") + " " + (r.artist || "")).trim());
                 });
+            } else if (r.source === "igt") {
+                setStatus("Loading the chart...");
+                fetchJson(API + "/igt-song?url=" + encodeURIComponent(r.url)).then(function (song) {
+                    if (!song || song.error) { setStatus("Could not load that chart.", true); return; }
+                    showSong(song);
+                }).catch(function () { setStatus("Could not load that chart.", true); });
             } else {
                 setStatus("Loading the chart...");
                 fetchJson(API + "/song?id=" + encodeURIComponent(r.id)).then(function (song) {
@@ -344,6 +349,16 @@
                     if (r.versionsId) loadVersions(r.versionsId, r.id);
                 }).catch(function () { setStatus("Could not load that chart.", true); });
             }
+        }
+        function fallbackSearch(queryText) {
+            fetchJson(API + "/chordie-search?q=" + encodeURIComponent(queryText)).then(function (data) {
+                if (data && data.results && data.results.length) { loadResult(data.results[0], null); return null; }
+                return fetchJson(API + "/igt-search?q=" + encodeURIComponent(queryText));
+            }).then(function (data) {
+                if (!data) return;
+                if (data.results && data.results.length) loadResult(data.results[0], null);
+                else setStatus("Could not load that chart. Pick another version from the list.", true);
+            }).catch(function () { setStatus("Could not load that chart. Pick another version from the list.", true); });
         }
         function renderResults(results) {
             var wrap = $("ch-results");
@@ -356,7 +371,7 @@
                 else m.textContent = r.score ? r.score.toFixed(1) + " / 5" : "";
                 b.appendChild(m);
                 var t = el("span", "t", r.song || "");
-                t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : "Chordie"));
+                t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : r.source === "igt" ? "Indian Guitarists" : "Chordie"));
                 b.appendChild(t);
                 b.appendChild(document.createElement("br"));
                 b.appendChild(el("span", "a", r.artist || ""));
@@ -376,6 +391,11 @@
                 if (data && data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector(".ch-result")); return null; }
                 setStatus("Not on Ultimate Guitar - searching Chordie...");
                 return fetchJson(API + "/chordie-search?q=" + encodeURIComponent(q));
+            }).then(function (data) {
+                if (!data) return null;
+                if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector(".ch-result")); return null; }
+                setStatus("Still looking - searching Indian Guitarists...");
+                return fetchJson(API + "/igt-search?q=" + encodeURIComponent(q));
             }).then(function (data) {
                 if (!data) return;
                 if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector(".ch-result")); }
@@ -424,6 +444,7 @@
         if (params.get("q")) { $("ch-q").value = params.get("q"); doSearch(params.get("q")); }
         else if (params.get("ug")) { loadResult({ source: "ug", url: params.get("ug"), song: "", artist: "" }, null); }
         else if (params.get("song")) { loadResult({ source: "chordie", id: params.get("song") }, null); }
+        else if (params.get("igt")) { loadResult({ source: "igt", url: params.get("igt"), song: "", artist: "" }, null); }
     })();
     </script>
 
