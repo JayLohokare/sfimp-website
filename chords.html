@@ -56,6 +56,7 @@
         .ch-result .a { color: var(--text-light, #666); font-size: .9rem; }
         .ch-result .m { float: right; font-size: .8rem; color: var(--text-light, #666); text-align: right; }
         .ch-result .badge { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #f3e7da; color: var(--accent); border-radius: 999px; padding: .1rem .5rem; margin-left: .5rem; vertical-align: middle; }
+        .ch-suggest-label { font-weight: 700; color: var(--accent); margin: .2rem 0 .5rem; }
         .ch-result .chords { display: block; margin-top: .3rem; font-size: .8rem; color: var(--text-light, #666); }
         .ch-song-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: end; margin-top: 2rem; }
         .ch-song-head h2 { font-family: var(--serif, 'Esteban', serif); font-size: 1.9rem; margin: 0; color: var(--text); }
@@ -104,6 +105,7 @@
             <div class="ch-status" id="ch-status" role="status"></div>
         </header>
 
+        <section id="ch-suggest-wrap" hidden></section>
         <section id="ch-results-wrap" hidden>
             <h2 class="ch-h2">Pick a version</h2>
             <div id="ch-results"></div>
@@ -291,6 +293,7 @@
             if (song.source === "ug" && song.credit) params.set("ug", song.credit.url);
             if (song.source === "chordie" && song.id) params.set("song", song.id);
             if (song.source === "igt" && song.credit) params.set("igt", song.credit.url);
+            if (song.source === "songbook" && song.id) params.set("sb", song.id);
             history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params.toString() : ""));
             $("ch-song-wrap").scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -325,7 +328,13 @@
             if (btn) btn.classList.add("selected");
             state.currentResult = r;
             $("ch-versions-wrap").hidden = true;
-            if (r.source === "ug") {
+            if (r.source === "songbook") {
+                setStatus("Loading the chart...");
+                fetchJson(API + "/songbook/song?id=" + encodeURIComponent(r.id)).then(function (song) {
+                    if (!song || song.error) { setStatus("Could not load that chart.", true); return; }
+                    showSong(song);
+                }).catch(function () { setStatus("Could not load that chart.", true); });
+            } else if (r.source === "ug") {
                 setStatus("Loading the chart...");
                 fetchJson(API + "/tab?url=" + encodeURIComponent(r.url)).then(function (song) {
                     if (!song || song.error) throw new Error("tab failed");
@@ -360,6 +369,26 @@
                 else setStatus("Could not load that chart. Pick another version from the list.", true);
             }).catch(function () { setStatus("Could not load that chart. Pick another version from the list.", true); });
         }
+        function renderSuggestions(sugs) {
+            var wrap = $("ch-suggest-wrap");
+            wrap.innerHTML = "";
+            if (!sugs || !sugs.length) { wrap.hidden = true; return; }
+            wrap.appendChild(el("div", "ch-suggest-label", "Did you mean - from the SFIMP Songbook:"));
+            sugs.forEach(function (r) {
+                var b = el("button", "ch-result");
+                b.type = "button";
+                var m = el("span", "m", r.key ? "Key " + r.key : "");
+                b.appendChild(m);
+                var t = el("span", "t", r.song || "");
+                t.appendChild(el("span", "badge", "SFIMP Songbook"));
+                b.appendChild(t);
+                b.appendChild(document.createElement("br"));
+                b.appendChild(el("span", "a", r.artist || ""));
+                b.addEventListener("click", function () { loadResult(r, b); });
+                wrap.appendChild(b);
+            });
+            wrap.hidden = false;
+        }
         function renderResults(results) {
             var wrap = $("ch-results");
             wrap.innerHTML = "";
@@ -368,13 +397,15 @@
                 b.type = "button";
                 var m = el("span", "m");
                 if (r.source === "ug") m.textContent = (r.rating ? r.rating.toFixed(1) + " / 5" : "") + (r.votes ? "\n" + r.votes + " votes" : "");
+                else if (r.source === "songbook") m.textContent = r.key ? "Key " + r.key : "";
                 else m.textContent = r.score ? r.score.toFixed(1) + " / 5" : "";
                 b.appendChild(m);
                 var t = el("span", "t", r.song || "");
-                t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : r.source === "igt" ? "Indian Guitarists" : "Chordie"));
+                t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : r.source === "igt" ? "Indian Guitarists" : r.source === "songbook" ? "SFIMP Songbook" : "Chordie"));
                 b.appendChild(t);
                 b.appendChild(document.createElement("br"));
                 b.appendChild(el("span", "a", r.artist || ""));
+                if (r.source === "songbook" && r.film) b.appendChild(el("span", "a", " - " + r.film));
                 if (r.chords && r.chords.length) b.appendChild(el("span", "chords", "Chords: " + r.chords.join("  ")));
                 b.addEventListener("click", function () { loadResult(r, b); });
                 wrap.appendChild(b);
@@ -386,19 +417,26 @@
             $("ch-empty").hidden = true;
             $("ch-results-wrap").hidden = true;
             $("ch-song-wrap").hidden = true;
-            setStatus("Searching Ultimate Guitar...");
-            fetchJson(API + "/search?q=" + encodeURIComponent(q)).then(function (data) {
-                if (data && data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector(".ch-result")); return null; }
+            renderSuggestions([]);
+            setStatus("Checking the SFIMP Songbook...");
+            fetchJson(API + "/songbook/search?q=" + encodeURIComponent(q)).catch(function () { return null; }).then(function (sb) {
+                if (sb && sb.results && sb.results.length) { renderResults(sb.results); loadResult(sb.results[0], document.querySelector("#ch-results .ch-result")); return null; }
+                if (sb && sb.suggestions && sb.suggestions.length) renderSuggestions(sb.suggestions);
+                setStatus("Searching Ultimate Guitar...");
+                return fetchJson(API + "/search?q=" + encodeURIComponent(q));
+            }).then(function (data) {
+                if (!data) return null;
+                if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); return null; }
                 setStatus("Not on Ultimate Guitar - searching Chordie...");
                 return fetchJson(API + "/chordie-search?q=" + encodeURIComponent(q));
             }).then(function (data) {
                 if (!data) return null;
-                if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector(".ch-result")); return null; }
+                if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); return null; }
                 setStatus("Still looking - searching Indian Guitarists...");
                 return fetchJson(API + "/igt-search?q=" + encodeURIComponent(q));
             }).then(function (data) {
                 if (!data) return;
-                if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector(".ch-result")); }
+                if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); }
                 else {
                     setStatus("");
                     $("ch-ug-link").href = "https://www.ultimate-guitar.com/search.php?search_type=title&value=" + encodeURIComponent(q);
@@ -441,7 +479,8 @@
 
         // ---------------------------------------------------------- deep links
         var params = new URLSearchParams(location.search);
-        if (params.get("q")) { $("ch-q").value = params.get("q"); doSearch(params.get("q")); }
+        if (params.get("sb")) { loadResult({ source: "songbook", id: params.get("sb") }, null); }
+        else if (params.get("q")) { $("ch-q").value = params.get("q"); doSearch(params.get("q")); }
         else if (params.get("ug")) { loadResult({ source: "ug", url: params.get("ug"), song: "", artist: "" }, null); }
         else if (params.get("song")) { loadResult({ source: "chordie", id: params.get("song") }, null); }
         else if (params.get("igt")) { loadResult({ source: "igt", url: params.get("igt"), song: "", artist: "" }, null); }
