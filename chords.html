@@ -402,6 +402,7 @@
                 b.appendChild(m);
                 var t = el("span", "t", r.song || "");
                 t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : r.source === "igt" ? "Indian Guitarists" : r.source === "songbook" ? "SFIMP Songbook" : "Chordie"));
+                if (r.source === "songbook" && r.version) t.appendChild(el("span", "badge", r.version));
                 b.appendChild(t);
                 b.appendChild(document.createElement("br"));
                 b.appendChild(el("span", "a", r.artist || ""));
