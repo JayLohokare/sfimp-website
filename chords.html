@@ -360,9 +360,9 @@
             }
         }
         function fallbackSearch(queryText) {
-            fetchJson(API + "/chordie-search?q=" + encodeURIComponent(queryText)).then(function (data) {
+            fetchJson(API + "/igt-search?q=" + encodeURIComponent(queryText)).then(function (data) {
                 if (data && data.results && data.results.length) { loadResult(data.results[0], null); return null; }
-                return fetchJson(API + "/igt-search?q=" + encodeURIComponent(queryText));
+                return fetchJson(API + "/chordie-search?q=" + encodeURIComponent(queryText));
             }).then(function (data) {
                 if (!data) return;
                 if (data.results && data.results.length) loadResult(data.results[0], null);
@@ -422,18 +422,18 @@
             fetchJson(API + "/songbook/search?q=" + encodeURIComponent(q)).catch(function () { return null; }).then(function (sb) {
                 if (sb && sb.results && sb.results.length) { renderResults(sb.results); loadResult(sb.results[0], document.querySelector("#ch-results .ch-result")); return null; }
                 if (sb && sb.suggestions && sb.suggestions.length) renderSuggestions(sb.suggestions);
-                setStatus("Searching Ultimate Guitar...");
-                return fetchJson(API + "/search?q=" + encodeURIComponent(q));
+                setStatus("Searching Indian Guitarists...");
+                return fetchJson(API + "/igt-search?q=" + encodeURIComponent(q));
             }).then(function (data) {
                 if (!data) return null;
                 if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); return null; }
-                setStatus("Not on Ultimate Guitar - searching Chordie...");
+                setStatus("Not there - searching Chordie...");
                 return fetchJson(API + "/chordie-search?q=" + encodeURIComponent(q));
             }).then(function (data) {
                 if (!data) return null;
                 if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); return null; }
-                setStatus("Still looking - searching Indian Guitarists...");
-                return fetchJson(API + "/igt-search?q=" + encodeURIComponent(q));
+                setStatus("Still looking - searching Ultimate Guitar...");
+                return fetchJson(API + "/search?q=" + encodeURIComponent(q));
             }).then(function (data) {
                 if (!data) return;
                 if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); }
