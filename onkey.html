@@ -448,29 +448,86 @@
             });
             wrap.hidden = false;
         }
+        function normTitle(s) { return (s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); }
+        function resultKey(r) { return (r.source || "") + "|" + normTitle(r.song) + "|" + normTitle(r.artist); }
+        function addResultCard(wrap, r) {
+            var b = el("button", "ch-result");
+            b.type = "button";
+            var m = el("span", "m");
+            if (r.source === "ug") m.textContent = (r.rating ? r.rating.toFixed(1) + " / 5" : "") + (r.votes ? "\n" + r.votes + " votes" : "");
+            else if (r.source === "songbook") m.textContent = r.key ? "Key " + r.key : "";
+            else m.textContent = r.score ? r.score.toFixed(1) + " / 5" : "";
+            b.appendChild(m);
+            var t = el("span", "t", r.song || "");
+            t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : r.source === "igt" ? "Indian Guitarists" : r.source === "songbook" ? "SFIMP Songbook" : "Chordie"));
+            if (r.source === "songbook" && r.version) t.appendChild(el("span", "badge", r.version));
+            b.appendChild(t);
+            b.appendChild(document.createElement("br"));
+            b.appendChild(el("span", "a", r.artist || ""));
+            if (r.source === "songbook" && r.film) b.appendChild(el("span", "a", " - " + r.film));
+            if (r.chords && r.chords.length) b.appendChild(el("span", "chords", "Chords: " + r.chords.join("  ")));
+            b.addEventListener("click", function () { loadResult(r, b); });
+            wrap.appendChild(b);
+            return b;
+        }
         function renderResults(results) {
             var wrap = $("ch-results");
             wrap.innerHTML = "";
-            results.forEach(function (r) {
-                var b = el("button", "ch-result");
-                b.type = "button";
-                var m = el("span", "m");
-                if (r.source === "ug") m.textContent = (r.rating ? r.rating.toFixed(1) + " / 5" : "") + (r.votes ? "\n" + r.votes + " votes" : "");
-                else if (r.source === "songbook") m.textContent = r.key ? "Key " + r.key : "";
-                else m.textContent = r.score ? r.score.toFixed(1) + " / 5" : "";
-                b.appendChild(m);
-                var t = el("span", "t", r.song || "");
-                t.appendChild(el("span", "badge", r.source === "ug" ? "Ultimate Guitar" : r.source === "igt" ? "Indian Guitarists" : r.source === "songbook" ? "SFIMP Songbook" : "Chordie"));
-                if (r.source === "songbook" && r.version) t.appendChild(el("span", "badge", r.version));
-                b.appendChild(t);
-                b.appendChild(document.createElement("br"));
-                b.appendChild(el("span", "a", r.artist || ""));
-                if (r.source === "songbook" && r.film) b.appendChild(el("span", "a", " - " + r.film));
-                if (r.chords && r.chords.length) b.appendChild(el("span", "chords", "Chords: " + r.chords.join("  ")));
-                b.addEventListener("click", function () { loadResult(r, b); });
-                wrap.appendChild(b);
-            });
+            state.shownKeys = {};
+            results.forEach(function (r) { state.shownKeys[resultKey(r)] = 1; addResultCard(wrap, r); });
             $("ch-results-wrap").hidden = false;
+        }
+        function appendResults(results) {
+            var wrap = $("ch-results");
+            if (!state.shownKeys) state.shownKeys = {};
+            var added = [];
+            results.forEach(function (r) {
+                var k = resultKey(r);
+                if (state.shownKeys[k]) return;
+                state.shownKeys[k] = 1;
+                added.push({ r: r, el: addResultCard(wrap, r) });
+            });
+            if (added.length) $("ch-results-wrap").hidden = false;
+            return added;
+        }
+        function exactOf(added, q) {
+            var qn = normTitle(q);
+            for (var i = 0; i < added.length; i++) {
+                var t = normTitle(added[i].r.song);
+                if (t && (t === qn || qn.indexOf(t + " ") === 0 || t.indexOf(qn + " ") === 0)) return added[i];
+            }
+            return null;
+        }
+        // Weak Songbook matches must not suppress the web sources: keep walking
+        // the tiers, append what they find, and auto-load an exact title match
+        // from any tier when one shows up. If none does, fall back to the first
+        // Songbook result, as before.
+        function continueMerge(q, sbResults) {
+            var tiers = [
+                ["/igt-search?q=", "Indian Guitarists"],
+                ["/chordie-search?q=", "Chordie"],
+                ["/search?q=", "Ultimate Guitar"]
+            ];
+            var i = 0;
+            function next() {
+                if (i >= tiers.length) {
+                    setStatus("");
+                    loadResult(sbResults[0], document.querySelector("#ch-results .ch-result"));
+                    return;
+                }
+                var path = tiers[i][0], label = tiers[i][1];
+                i++;
+                setStatus("Also checking " + label + "...");
+                fetchJson(API + path + encodeURIComponent(q)).catch(function () { return null; }).then(function (data) {
+                    if (data && data.results && data.results.length) {
+                        var added = appendResults(data.results);
+                        var ex = exactOf(added, q);
+                        if (ex) { setStatus(""); loadResult(ex.r, ex.el); return; }
+                    }
+                    next();
+                });
+            }
+            next();
         }
         function doSearch(q) {
             if (!q) return;
@@ -489,7 +546,13 @@
             }
             setStatus("Checking the SFIMP Songbook...");
             fetchJson(API + "/songbook/search?q=" + encodeURIComponent(q)).catch(function () { return null; }).then(function (sb) {
-                if (sb && sb.results && sb.results.length) { renderResults(sb.results); loadResult(sb.results[0], document.querySelector("#ch-results .ch-result")); return null; }
+                if (sb && sb.results && sb.results.length) {
+                    renderResults(sb.results);
+                    if (sb.strong) { loadResult(sb.results[0], document.querySelector("#ch-results .ch-result")); return null; }
+                    if (sb.suggestions && sb.suggestions.length) renderSuggestions(sb.suggestions);
+                    continueMerge(q, sb.results);
+                    return null;
+                }
                 if (sb && sb.suggestions && sb.suggestions.length) renderSuggestions(sb.suggestions);
                 setStatus("Searching Indian Guitarists...");
                 return fetchJson(API + "/igt-search?q=" + encodeURIComponent(q));
