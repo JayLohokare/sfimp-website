@@ -108,7 +108,7 @@
             </form>
             <div class="ch-offline">
                 <label><input type="checkbox" id="ch-offline-toggle"> Offline mode</label>
-                <span class="ch-offline-note" id="ch-offline-note">Downloads the whole songbook to this device, then searches it first.</span>
+                <span class="ch-offline-note" id="ch-offline-note">Downloads the whole songbook to this device, then searches it first - by title or by lyrics.</span>
             </div>
             <div class="ch-status" id="ch-status" role="status"></div>
         </header>
@@ -651,7 +651,7 @@
         function refreshOfflineNote() {
             var note = $("ch-offline-note"); if (!note) return;
             if (state.offlineBook) note.textContent = "Book on this device: " + state.offlineBook.count + " songs" + (state.offlineBook.bytes ? " (" + Math.max(1, Math.round(state.offlineBook.bytes / 1024)) + " KB)" : "") + " - searches check it first.";
-            else note.textContent = "Downloads the whole songbook to this device, then searches it first.";
+            else note.textContent = "Downloads the whole songbook to this device, then searches it first - by title or by lyrics.";
         }
         function setOfflineBook(data, bytes) {
             data.songs.forEach(function (s) { s.source = "songbook"; });
@@ -671,6 +671,18 @@
                 setOfflineBook(data, txt.length);
                 return idbSetP("book", data).then(function () { return data; });
             });
+        }
+        function lyricTextP(s) {
+            if (s._lyr != null) return s._lyr;
+            var lineTexts = [];
+            chordProToLinesP(s.chart || "").forEach(function (ln) {
+                if (ln.type !== "line") return;
+                var t = "";
+                ln.parts.forEach(function (p) { if (p.text) t += p.text; });
+                if (t.trim()) lineTexts.push(t);
+            });
+            s._lyr = sbNormP(lineTexts.join(" "));
+            return s._lyr;
         }
         function localSearch(q) {
             var book = state.offlineBook; if (!book) return null;
@@ -699,7 +711,42 @@
                 if (score >= 20) scored.push({ s: s, score: score });
             });
             scored.sort(function (a, b) { return b.score - a.score; });
-            if (scored.length) return { results: scored.slice(0, 6).map(function (x) { return x.s; }), suggestions: [] };
+            var titleResults = scored.slice(0, 6).map(function (x) { return x.s; });
+            // Lyric phrase search (offline only): the exact words, in order,
+            // somewhere in the song's lyrics.
+            var phraseHits = [];
+            if (nq.length >= 4) {
+                book.songs.forEach(function (s) {
+                    var lyr = lyricTextP(s);
+                    var idx = lyr.indexOf(nq);
+                    if (idx === -1) return;
+                    var count = 0, p = idx;
+                    while (p !== -1 && count < 9) { count++; p = lyr.indexOf(nq, p + 1); }
+                    phraseHits.push({ s: s, idx: idx, count: count });
+                });
+                phraseHits.sort(function (a, b) { return (a.idx - b.idx) || (b.count - a.count); });
+            }
+            if (phraseHits.length || titleResults.length) {
+                var seen = {}, merged = [];
+                phraseHits.slice(0, 4).forEach(function (h) { if (!seen[h.s.id]) { seen[h.s.id] = 1; merged.push(h.s); } });
+                titleResults.forEach(function (s) { if (!seen[s.id]) { seen[s.id] = 1; merged.push(s); } });
+                return { results: merged.slice(0, 6), suggestions: [] };
+            }
+            // Lyric fallback: every query word appears somewhere in the lyrics.
+            if (qTokens.length >= 2) {
+                var tokHits = [];
+                book.songs.forEach(function (s) {
+                    var padded = " " + lyricTextP(s) + " ";
+                    var all = true, first = -1;
+                    qTokens.forEach(function (t) {
+                        var i = padded.indexOf(" " + t + " ");
+                        if (i === -1) all = false; else if (first === -1 || i < first) first = i;
+                    });
+                    if (all) tokHits.push({ s: s, first: first });
+                });
+                tokHits.sort(function (a, b) { return a.first - b.first; });
+                if (tokHits.length) return { results: tokHits.slice(0, 6).map(function (x) { return x.s; }), suggestions: [] };
+            }
             var sugg = [];
             book.songs.forEach(function (s) { var sc = fuzzyScoreP(qTokens, nq, s.song, s.artist); if (sc >= 34) sugg.push({ s: s, score: sc }); });
             sugg.sort(function (a, b) { return b.score - a.score; });
