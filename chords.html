@@ -47,6 +47,9 @@
         .ch-search input { flex: 1 1 260px; font-family: var(--sans); font-size: 1rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); background: #fff; }
         .ch-search button { font-family: var(--sans); font-size: 1rem; font-weight: 600; padding: .8rem 1.6rem; border: none; border-radius: var(--radius); background: var(--accent); color: #fff; cursor: pointer; }
         .ch-search button:hover { opacity: .92; }
+        .ch-offline { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; margin-top: .8rem; font-size: .92rem; }
+        .ch-offline label { font-weight: 600; cursor: pointer; display: inline-flex; gap: .45rem; align-items: center; }
+        .ch-offline-note { opacity: .75; }
         .ch-status { min-height: 1.4em; margin-top: .7rem; font-size: .9rem; color: var(--text-light, #666); }
         .ch-status.error { color: #b3261e; }
         .ch-h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-light, #666); margin: 1.8rem 0 .6rem; }
@@ -103,6 +106,10 @@
                 <input type="search" id="ch-q" placeholder="Try &quot;Tum Hi Ho&quot;, &quot;Lag Ja Gale&quot; or &quot;Hotel California&quot;" autocomplete="off" aria-label="Song name">
                 <button type="submit">Search</button>
             </form>
+            <div class="ch-offline">
+                <label><input type="checkbox" id="ch-offline-toggle"> Offline mode</label>
+                <span class="ch-offline-note" id="ch-offline-note">Downloads the whole songbook to this device, then searches it first.</span>
+            </div>
             <div class="ch-status" id="ch-status" role="status"></div>
         </header>
 
@@ -159,7 +166,7 @@
     (function () {
         "use strict";
         var API = "https://sfimp-chords.sfimp.workers.dev";
-        var state = { lines: null, meta: null, offset: 0, fontSize: 17, currentResult: null };
+        var state = { lines: null, meta: null, offset: 0, fontSize: 17, currentResult: null, offlineBook: null };
         var $ = function (id) { return document.getElementById(id); };
         var statusEl = $("ch-status");
 
@@ -333,6 +340,11 @@
             if (btn) btn.classList.add("selected");
             state.currentResult = r;
             $("ch-versions-wrap").hidden = true;
+            if (r.source === "songbook" && r.chart) {
+                setStatus("");
+                showSong({ source: "songbook", id: r.id, song: r.song, artist: r.artist, film: r.film, capo: r.capo || 0, tonality: r.key || null, lines: chordProToLinesP(r.chart), credit: { url: "", name: "SFIMP Songbook" } });
+                return;
+            }
             if (r.source === "songbook") {
                 setStatus("Loading the chart...");
                 fetchJson(API + "/songbook/song?id=" + encodeURIComponent(r.id)).then(function (song) {
@@ -450,6 +462,15 @@
             $("ch-results-wrap").hidden = true;
             $("ch-song-wrap").hidden = true;
             renderSuggestions([]);
+            var local = state.offlineBook ? localSearch(q) : null;
+            if (local && local.results && local.results.length) { renderResults(local.results); loadResult(local.results[0], document.querySelector("#ch-results .ch-result")); return; }
+            if (local && local.suggestions && local.suggestions.length) renderSuggestions(local.suggestions);
+            if (local && !navigator.onLine) {
+                setStatus("You are offline, and that song is not in the downloaded book.", true);
+                $("ch-ug-link").href = "https://www.ultimate-guitar.com/search.php?search_type=title&value=" + encodeURIComponent(q);
+                $("ch-empty").hidden = false;
+                return;
+            }
             setStatus("Checking the SFIMP Songbook...");
             fetchJson(API + "/songbook/search?q=" + encodeURIComponent(q)).catch(function () { return null; }).then(function (sb) {
                 if (sb && sb.results && sb.results.length) { renderResults(sb.results); loadResult(sb.results[0], document.querySelector("#ch-results .ch-result")); return null; }
@@ -523,6 +544,195 @@
         else if (params.get("ug")) { loadResult({ source: "ug", url: params.get("ug"), song: "", artist: "" }, null); }
         else if (params.get("song")) { loadResult({ source: "chordie", id: params.get("song") }, null); }
         else if (params.get("igt")) { loadResult({ source: "igt", url: params.get("igt"), song: "", artist: "" }, null); }
+        // ------------------------------------------------------ offline mode
+        var CHORD_RE_P = /^[A-G](#|b)?(maj|min|m|dim|aug|sus|add)?(6|7|9|11|13|69)?((#|b)(5|9|11))?(sus(2|4))?(add(9|11|13))?(\/[A-G](#|b)?)?$/;
+        function sbNormP(s) { return (s || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().replace(/aa/g, "a").replace(/ee/g, "e").replace(/oo/g, "o"); }
+        function sbLevP(a, b) {
+            if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+            var prev = []; for (var j = 0; j <= b.length; j++) prev.push(j);
+            for (var i = 1; i <= a.length; i++) {
+                var cur = [i];
+                for (var k = 1; k <= b.length; k++) cur.push(Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1)));
+                prev = cur;
+            }
+            return prev[b.length];
+        }
+        function looseP(t) { return t.replace(/aa/g, "a").replace(/ee/g, "e").replace(/oo/g, "o"); }
+        function tokenScoreP(qt, tokens) {
+            var best = 0, ql = looseP(qt);
+            for (var i = 0; i < tokens.length; i++) {
+                var t = tokens[i];
+                if (t === qt) return 10;
+                var tl = looseP(t);
+                if (tl === ql) best = Math.max(best, 8);
+                else if (Math.min(qt.length, t.length) >= 3 && (t.indexOf(qt) === 0 || qt.indexOf(t) === 0)) best = Math.max(best, 5);
+                else if (ql.length >= 4 && sbLevP(ql, tl) <= 1) best = Math.max(best, 6);
+                else if (ql.length === 3 && tl.length === 4 && sbLevP(ql, tl) <= 1) best = Math.max(best, 6);
+            }
+            return best;
+        }
+        function trigramsP(s) { var t = "  " + s + "  ", set = {}; for (var i = 0; i + 3 <= t.length; i++) set[t.slice(i, i + 3)] = 1; return set; }
+        function fuzzyScoreP(qTokens, nq, title, artist) {
+            var tNorm = sbNormP(title); if (!tNorm || !qTokens.length) return 0;
+            var tTokens = tNorm.split(" ").filter(Boolean), aTokens = sbNormP(artist || "").split(" ").filter(Boolean);
+            var sum = 0, matched = 0, anyLong = false, allExact = true, ptr = 0, ordered = true, titleHits = 0;
+            qTokens.forEach(function (qt) {
+                var sT = 0, tHit = "", sA = 0, aHit = "", i, sc;
+                for (i = 0; i < tTokens.length; i++) { sc = tokenScoreP(qt, [tTokens[i]]); if (sc > sT) { sT = sc; tHit = tTokens[i]; } }
+                for (i = 0; i < aTokens.length; i++) { sc = tokenScoreP(qt, [aTokens[i]]); if (sc > sA) { sA = sc; aHit = aTokens[i]; } }
+                var s = Math.max(sT, sA ? sA - 2 : 0);
+                sum += s;
+                if (s >= 5) {
+                    matched++;
+                    if (qt.length >= 4 || tHit.length >= 4 || aHit.length >= 4) anyLong = true;
+                    if (sT >= 5) {
+                        titleHits++;
+                        var found = -1;
+                        for (i = ptr; i < tTokens.length; i++) { if (tokenScoreP(qt, [tTokens[i]]) >= 5) { found = i; break; } }
+                        if (found === -1) ordered = false; else ptr = found + 1;
+                    }
+                }
+                if (s < 10) allExact = false;
+            });
+            if (matched / qTokens.length < 0.6) return 0;
+            if (!anyLong && !allExact) return 0;
+            var score = sum * 3;
+            if (tNorm === nq) score += 100;
+            else if (nq.length >= 3 && tNorm.indexOf(nq) !== -1) score += 45;
+            else if (tNorm.length >= 3 && nq.indexOf(tNorm) !== -1) score += 30;
+            if (ordered && titleHits >= 2) score += 12;
+            score -= Math.max(0, tTokens.length - qTokens.length) * 1.5;
+            var qg = trigramsP(nq), tg = trigramsP(tNorm), shared = 0, qc = 0, tc = 0, g;
+            for (g in qg) { qc++; if (tg[g]) shared++; }
+            for (g in tg) tc++;
+            score += (2 * shared) / (qc + tc) * 10;
+            if (qTokens.length === 1) score *= 1.6;
+            return score;
+        }
+        function chordProToLinesP(text) {
+            var lines = [];
+            (text || "").split("\n").forEach(function (raw) {
+                var line = raw.replace(/\r/g, "");
+                if (line.trim() === "") { lines.push({ type: "blank" }); return; }
+                var brackets = [], m, re = /\[([^\]]*)\]/g;
+                while ((m = re.exec(line)) !== null) brackets.push({ full: m[0], inner: m[1], index: m.index });
+                var chordBrackets = brackets.filter(function (b) { return CHORD_RE_P.test(b.inner.trim()) || b.inner.trim() === "N.C."; });
+                if (!chordBrackets.length) {
+                    var secM = line.trim().match(/^\[([^\]]{1,40})\]$/);
+                    if (secM) lines.push({ type: "comment", parts: [{ chord: null, text: secM[1] }] });
+                    else lines.push({ type: "line", parts: [{ chord: null, text: line.replace(/\[|\]/g, "") }] });
+                    return;
+                }
+                var parts = [], last = 0, started = false;
+                brackets.forEach(function (b) {
+                    var before = line.slice(last, b.index);
+                    var isChord = CHORD_RE_P.test(b.inner.trim()) || b.inner.trim() === "N.C.";
+                    if (!isChord) {
+                        if (before) parts.push({ chord: null, text: before });
+                        parts.push({ chord: null, text: "[" + b.inner + "]" });
+                        last = b.index + b.full.length; started = true; return;
+                    }
+                    if (!started) { var lead = before.replace(/^\s+/, ""); if (lead) parts.push({ chord: null, text: lead }); started = true; }
+                    else if (before) parts.push({ chord: null, text: before });
+                    var nextIdx = line.indexOf("[", b.index + b.full.length);
+                    var segEnd = nextIdx === -1 ? line.length : nextIdx;
+                    parts.push({ chord: b.inner.trim(), text: line.slice(b.index + b.full.length, segEnd) });
+                    last = segEnd;
+                });
+                if (parts.length) lines.push({ type: "line", parts: parts });
+            });
+            while (lines.length && lines[0].type === "blank") lines.shift();
+            while (lines.length && lines[lines.length - 1].type === "blank") lines.pop();
+            return lines;
+        }
+        function idbOpenP() { return new Promise(function (res, rej) { var rq = indexedDB.open("sfimp-chords", 1); rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); }; rq.onsuccess = function () { res(rq.result); }; rq.onerror = function () { rej(rq.error); }; }); }
+        function idbSetP(k, v) { return idbOpenP().then(function (db) { return new Promise(function (res, rej) { var tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = function () { res(); }; tx.onerror = function () { rej(tx.error); }; }); }); }
+        function idbGetP(k) { return idbOpenP().then(function (db) { return new Promise(function (res, rej) { var rq = db.transaction("kv", "readonly").objectStore("kv").get(k); rq.onsuccess = function () { res(rq.result); }; rq.onerror = function () { rej(rq.error); }; }); }); }
+        function refreshOfflineNote() {
+            var note = $("ch-offline-note"); if (!note) return;
+            if (state.offlineBook) note.textContent = "Book on this device: " + state.offlineBook.count + " songs" + (state.offlineBook.bytes ? " (" + Math.max(1, Math.round(state.offlineBook.bytes / 1024)) + " KB)" : "") + " - searches check it first.";
+            else note.textContent = "Downloads the whole songbook to this device, then searches it first.";
+        }
+        function setOfflineBook(data, bytes) {
+            data.songs.forEach(function (s) { s.source = "songbook"; });
+            if (!bytes) { bytes = 0; data.songs.forEach(function (s) { bytes += (s.chart || "").length + 80; }); }
+            var byNorm = {};
+            data.songs.forEach(function (s) {
+                var names = [s.song].concat((s.aliases || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean));
+                names.forEach(function (n) { var nn = sbNormP(n); if (nn && !byNorm[nn]) byNorm[nn] = s; });
+            });
+            state.offlineBook = { version: data.version, count: data.count, songs: data.songs, byNorm: byNorm, bytes: bytes };
+            refreshOfflineNote();
+        }
+        function downloadBook() {
+            return fetch(API + "/songbook/export", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+                var data = JSON.parse(txt);
+                if (!data || !data.songs || !data.songs.length) throw new Error("empty export");
+                setOfflineBook(data, txt.length);
+                return idbSetP("book", data).then(function () { return data; });
+            });
+        }
+        function localSearch(q) {
+            var book = state.offlineBook; if (!book) return null;
+            var nq = sbNormP(q);
+            if (book.byNorm[nq]) return { results: [book.byNorm[nq]], suggestions: [] };
+            var qTokens = nq.split(" ").filter(Boolean);
+            var scored = [];
+            book.songs.forEach(function (s) {
+                var hay = sbNormP(s.song + " " + s.artist + " " + (s.film || "") + " " + (s.aliases || "").replace(/\|/g, " "));
+                var hayTokens = {}; hay.split(" ").forEach(function (t) { hayTokens[t] = 1; });
+                var score = 0; if (nq && sbNormP(s.song).indexOf(nq) !== -1) score += 50;
+                var allHit = qTokens.length > 0;
+                qTokens.forEach(function (t) {
+                    if (hayTokens[t]) { score += 10; return; }
+                    var loose = false;
+                    Object.keys(hayTokens).forEach(function (h) {
+                        if (loose) return;
+                        var hl = looseP(h);
+                        if (hl === looseP(t)) loose = true;
+                        else if (Math.min(t.length, h.length) >= 3 && (h.indexOf(t) === 0 || t.indexOf(h) === 0)) loose = true;
+                        else if (t.length >= 4 && sbLevP(looseP(t), hl) <= 1) loose = true;
+                    });
+                    if (loose) score += 6; else allHit = false;
+                });
+                if (allHit) score += 25;
+                if (score >= 20) scored.push({ s: s, score: score });
+            });
+            scored.sort(function (a, b) { return b.score - a.score; });
+            if (scored.length) return { results: scored.slice(0, 6).map(function (x) { return x.s; }), suggestions: [] };
+            var sugg = [];
+            book.songs.forEach(function (s) { var sc = fuzzyScoreP(qTokens, nq, s.song, s.artist); if (sc >= 34) sugg.push({ s: s, score: sc }); });
+            sugg.sort(function (a, b) { return b.score - a.score; });
+            return { results: [], suggestions: sugg.slice(0, 3).map(function (x) { return x.s; }) };
+        }
+        (function initOffline() {
+            var toggle = $("ch-offline-toggle"); if (!toggle) return;
+            var on = false;
+            try { on = localStorage.getItem("chOffline") === "1"; } catch (e) {}
+            toggle.checked = on;
+            if (on) {
+                idbGetP("book").then(function (data) {
+                    if (data && data.songs) setOfflineBook(data, 0);
+                    return fetchJson(API + "/songbook/version");
+                }).then(function (v) {
+                    if (v && v.version && (!state.offlineBook || state.offlineBook.version !== v.version)) downloadBook().catch(function () {});
+                    else if (state.offlineBook) refreshOfflineNote();
+                }).catch(function () {});
+            }
+            toggle.addEventListener("change", function () {
+                if (toggle.checked) {
+                    try { localStorage.setItem("chOffline", "1"); } catch (e) {}
+                    setStatus("Downloading the songbook for offline use...");
+                    downloadBook().then(function () { setStatus("Offline book ready - searches now check this device first."); })
+                        .catch(function () { toggle.checked = false; try { localStorage.setItem("chOffline", "0"); } catch (e) {} setStatus("The offline download did not finish. Check your connection and try again.", true); });
+                } else {
+                    try { localStorage.setItem("chOffline", "0"); } catch (e) {}
+                    state.offlineBook = null;
+                    refreshOfflineNote();
+                    setStatus("Offline mode off.");
+                }
+            });
+        })();
     })();
     </script>
 
