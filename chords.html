@@ -279,13 +279,17 @@
             $("ch-empty").hidden = true;
             var credit = $("ch-credit");
             credit.innerHTML = "";
-            if (song.credit && song.credit.url) {
+            if (song.credit && (song.credit.url || song.credit.name)) {
                 credit.appendChild(document.createTextNode("Chart via "));
-                var a = el("a", null, song.credit.name || "source");
-                a.href = song.credit.url;
-                a.target = "_blank";
-                a.rel = "noopener";
-                credit.appendChild(a);
+                if (song.credit.url) {
+                    var a = el("a", null, song.credit.name || "source");
+                    a.href = song.credit.url;
+                    a.target = "_blank";
+                    a.rel = "noopener";
+                    credit.appendChild(a);
+                } else {
+                    credit.appendChild(document.createTextNode(song.credit.name));
+                }
                 credit.appendChild(document.createTextNode(" - chords and lyrics belong to their creators; transposing happens right here on this page."));
             }
             renderSheet();
