@@ -91,7 +91,8 @@
         .cl-tab { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .78em; color: #777; background: #faf7f3; border-radius: 8px; padding: .6rem .8rem; overflow-x: auto; margin: .4em 0; }
         .ch-credit { margin-top: 1rem; font-size: .85rem; color: var(--text-light, #666); }
         .ch-howto { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; margin: 0 0 1.4rem; }
-        .ch-howto h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+        .ch-howto summary { font-size: 1.15rem; font-weight: 700; cursor: pointer; }
+        .ch-howto[open ] summary { margin-bottom: .5rem; }
         .ch-howto ul { margin: .2rem 0 .6rem 1.1rem; padding: 0; }
         .ch-howto li { margin: .35rem 0; }
         .ch-howto p { margin: .55rem 0 0; }
@@ -107,8 +108,8 @@
         <header class="ch-hero">
             <h1>Song Chords</h1>
             <p>Search any song and get its chord chart right here - then transpose it to the key your singers need, without leaving this page.</p>
-            <section class="ch-howto">
-                <h2>How to use</h2>
+            <details class="ch-howto">
+                <summary>How to use</summary>
                 <ul>
                     <li><strong>Search by title - or by lyrics.</strong> Type a song name and press Search. Not sure of the name? Turn on Offline mode below and you can also search by a line from the song - try &quot;jane jaa&quot;.</li>
                     <li><strong>Pick your version.</strong> If a song has more than one chart, choose from the list. <strong>Band arrangement</strong> is the exact version our band plays, in our key.</li>
@@ -117,7 +118,7 @@
                 </ul>
                 <p><strong>Where the charts come from.</strong> Our own SFIMP Songbook first - over 2,100 songs and growing, including the arrangements from our setlists. If the book does not have a song, we fetch it from Indian Guitarists, Chordie or Ultimate Guitar, and a copy is saved into the songbook so it opens instantly next time. Spelling does not have to be perfect - if a search does not land, close matches are suggested.</p>
                 <p><strong>Offline mode.</strong> Flip the switch under the search box and the whole songbook (about 1 MB) is saved to your device. After that, search works with no internet at all - in a park, on a plane, anywhere - including search by lyrics. It refreshes itself whenever the songbook grows.</p>
-            </section>
+            </details>
             <form class="ch-search" id="ch-form">
                 <input type="search" id="ch-q" placeholder="Try &quot;Tum Hi Ho&quot;, &quot;Lag Ja Gale&quot; or &quot;Hotel California&quot;" autocomplete="off" aria-label="Song name">
                 <button type="submit">Search</button>
