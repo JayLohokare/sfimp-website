@@ -405,11 +405,17 @@
                 var m = el("span", "m", r.source === "songbook" && r.key ? "Key " + r.key : "");
                 b.appendChild(m);
                 var t = el("span", "t", r.song || "");
-                t.appendChild(el("span", "badge", r.source === "songbook" ? "SFIMP Songbook" : "Indian Guitarists"));
+                t.appendChild(el("span", "badge", r.source === "songbook" ? "SFIMP Songbook" : r.source === "web" ? "From the web" : "Indian Guitarists"));
                 b.appendChild(t);
                 b.appendChild(document.createElement("br"));
                 b.appendChild(el("span", "a", r.artist || ""));
-                b.addEventListener("click", function () { loadResult(r, b); });
+                b.addEventListener("click", function () {
+                    if (r.source === "web") {
+                        var q2 = ((r.song || "") + " " + (r.artist || "")).trim();
+                        $("ch-q").value = q2;
+                        doSearch(q2);
+                    } else loadResult(r, b);
+                });
                 wrap.appendChild(b);
             });
             wrap.hidden = false;
