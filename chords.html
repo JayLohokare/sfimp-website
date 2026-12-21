@@ -394,6 +394,26 @@
             });
             wrap.hidden = false;
         }
+        function renderDidYouMean(items) {
+            var wrap = $("ch-suggest-wrap");
+            wrap.innerHTML = "";
+            if (!items || !items.length) { wrap.hidden = true; return; }
+            wrap.appendChild(el("div", "ch-suggest-label", "Did you mean - closest matches:"));
+            items.forEach(function (r) {
+                var b = el("button", "ch-result");
+                b.type = "button";
+                var m = el("span", "m", r.source === "songbook" && r.key ? "Key " + r.key : "");
+                b.appendChild(m);
+                var t = el("span", "t", r.song || "");
+                t.appendChild(el("span", "badge", r.source === "songbook" ? "SFIMP Songbook" : "Indian Guitarists"));
+                b.appendChild(t);
+                b.appendChild(document.createElement("br"));
+                b.appendChild(el("span", "a", r.artist || ""));
+                b.addEventListener("click", function () { loadResult(r, b); });
+                wrap.appendChild(b);
+            });
+            wrap.hidden = false;
+        }
         function renderResults(results) {
             var wrap = $("ch-results");
             wrap.innerHTML = "";
@@ -444,9 +464,16 @@
                 if (!data) return;
                 if (data.results && data.results.length) { renderResults(data.results); loadResult(data.results[0], document.querySelector("#ch-results .ch-result")); }
                 else {
-                    setStatus("");
+                    setStatus("No exact match - looking for close matches...");
                     $("ch-ug-link").href = "https://www.ultimate-guitar.com/search.php?search_type=title&value=" + encodeURIComponent(q);
-                    $("ch-empty").hidden = false;
+                    fetchJson(API + "/suggest?q=" + encodeURIComponent(q)).then(function (sg) {
+                        if (sg && sg.results && sg.results.length) renderDidYouMean(sg.results);
+                        setStatus("");
+                        $("ch-empty").hidden = false;
+                    }).catch(function () {
+                        setStatus("");
+                        $("ch-empty").hidden = false;
+                    });
                 }
             }).catch(function () {
                 setStatus("Search ran into a problem. Give it a few seconds and try again.", true);
