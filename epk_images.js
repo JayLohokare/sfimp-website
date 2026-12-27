@@ -22,5 +22,6 @@ const epkImages = [
   "Screenshot_2026-04-26_at_5.43.30 PM.jpg",
   "Screenshot_2026-04-26_at_5.43.48 PM.jpg",
   "kjTUti48aQXe84M7tQeD.jpg",
+  "sfimp-epk.pdf",
   "x3QO1vzhtpX9mb1zkkbT.jpg",
 ];
