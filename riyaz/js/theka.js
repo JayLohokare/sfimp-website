@@ -2,6 +2,9 @@
 // cells, each with its strokes placed at fractions of the matra.
 // Pure functions, no audio, so tests can run them in Node.
 
+// Every Riyaz file carries the same build number; app.js checks they match.
+export const BUILD = 5;
+
 export const BANDS = ['vilambit', 'madhya', 'drut'];
 
 // Laya names for the readout. Informational only; per matra BPM.

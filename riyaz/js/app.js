@@ -1,9 +1,15 @@
 // Riyaz UI: wires the controls to the engine, keeps the matra display in step
 // with the sound, and stores settings, presets and practice time on the device.
 
-import { RiyazEngine } from './engine.js';
-import { compileTaal, layaName, bandForTempo, BANDS } from './theka.js';
-import * as store from './store.js';
+// The build number is in every file name this page loads (?v=5), in sw.js and
+// in each module. Bump all of them together; tests/run.mjs checks they match.
+import * as engineMod from './engine.js?v=5';
+import * as thekaMod from './theka.js?v=5';
+import * as store from './store.js?v=5';
+
+const BUILD = 5;
+const { RiyazEngine } = engineMod;
+const { compileTaal, layaName, bandForTempo, BANDS } = thekaMod;
 
 const $ = (id) => document.getElementById(id);
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -24,11 +30,15 @@ let taps = [];
 
 init().catch(err => {
   console.error(err);
+  // A mixed set of saved files is the usual cause; clear them and reload once.
+  if (window.riyazRecover && window.riyazRecover('start failed: ' + err.message)) return;
   toast('Riyaz could not start: ' + err.message, 8000);
 });
 
 async function init() {
-  const [taals, bols, raags] = await Promise.all(['taals', 'bols', 'raags'].map(n => fetch(`data/${n}.json`).then(r => r.json())));
+  const builds = [engineMod.BUILD, thekaMod.BUILD, store.BUILD];
+  if (builds.some(b => b !== BUILD)) throw new Error(`Riyaz files are out of step (${builds.join(', ')}, page ${BUILD})`);
+  const [taals, bols, raags] = await Promise.all(['taals', 'bols', 'raags'].map(n => fetch(`data/${n}.json?v=${BUILD}`).then(r => r.json())));
   data = { taals: taals.taals, sources: taals.sources, bols, raags: raags.raags };
   data.byId = new Map(data.taals.map(t => [t.id, t]));
   S = store.loadSettings(defaults());
@@ -296,6 +306,7 @@ function renderInstruments() {
 }
 
 function renderPlayState() {
+  window.riyazBusy = playing.tabla || playing.tanpura;
   const play = $('play');
   const any = playing.tabla || playing.tanpura;
   play.classList.toggle('playing', any && !playing.stopping);
@@ -674,7 +685,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------------------
 // Offline
 
-const CACHE = 'riyaz-v4';
+const CACHE = 'riyaz-v' + BUILD;
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { $('offline-status').textContent = 'This browser cannot save Riyaz for offline use.'; return; }
   try {

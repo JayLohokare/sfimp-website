@@ -1,5 +1,8 @@
 // Settings, presets and practice time, kept in localStorage on this device.
 
+// Every Riyaz file carries the same build number; app.js checks they match.
+export const BUILD = 5;
+
 const K_SETTINGS = 'riyaz.settings.v1';
 const K_PRESETS = 'riyaz.presets.v1';
 const K_PRACTICE = 'riyaz.practice.v1';

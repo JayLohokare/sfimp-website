@@ -1,20 +1,21 @@
 // Riyaz service worker: saves the app and every sound on first load, so it
-// opens and plays with no connection. Bump VERSION whenever any file below
-// changes, so phones pick up the new copy.
+// opens and plays with no connection. Bump VERSION and the ?v= numbers
+// together whenever any file changes (tests/run.mjs checks they match), so a
+// phone always swaps the whole set at once.
 
-const VERSION = 'riyaz-v4';
+const VERSION = 'riyaz-v5';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=4',
-  'js/app.js?v=4',
-  'js/engine.js',
-  'js/theka.js',
-  'js/store.js',
-  'data/taals.json',
-  'data/bols.json',
-  'data/raags.json',
+  'riyaz.css?v=5',
+  'js/app.js?v=5',
+  'js/engine.js?v=5',
+  'js/theka.js?v=5',
+  'js/store.js?v=5',
+  'data/taals.json?v=5',
+  'data/bols.json?v=5',
+  'data/raags.json?v=5',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -57,7 +58,9 @@ const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll([...SHELL, ...SAMPLES]);
+    // cache: 'reload' skips the browser's own HTTP cache, so every file saved
+    // here is the one on the server now, never an older copy.
+    await cache.addAll([...SHELL, ...SAMPLES].map(u => new Request(u, { cache: 'reload' })));
     // Fonts are a nice-to-have offline; do not fail the install over them.
     try {
       const css = await fetch('https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap');
@@ -112,7 +115,8 @@ self.addEventListener('fetch', (event) => {
   // Everything else from the site: saved copy first, then the network.
   event.respondWith((async () => {
     const c = await caches.open(VERSION);
-    const hit = (await c.match(req)) || (await c.match(req, { ignoreSearch: true }));
+    // Exact match only: a file with another ?v= number is another version.
+    const hit = await c.match(req);
     if (hit) return hit;
     try {
       const res = await fetch(req);
