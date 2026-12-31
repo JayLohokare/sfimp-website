@@ -63,7 +63,7 @@ function defaults() {
   return {
     saMidi: 49, cents: 0, a4: 440,
     taalId: 'teentaal', variant: 'auto', bpmByTaal: {},
-    applyAt: 'sam', stopMode: 'sam', countIn: false, wakeLock: false, autoStop: 0, surTabla: false,
+    applyAt: 'sam', stopMode: 'sam', countIn: false, feel: 0.8, wakeLock: false, autoStop: 0, surTabla: false,
     tanpura: { first: 'Pa', strings: 4, second: 'Ni', cycle: 5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
     mix: { master: 0.9, tabla: 0.9, dayan: 1, bayan: 0.85, tanpura: 0.6, panTabla: 0, panTanpura: 0 },
     favorites: ['teentaal', 'ektaal', 'jhaptaal', 'rupak', 'keherwa'],
@@ -86,6 +86,7 @@ function clampBpm(taalId, b) {
 function applySettingsToEngine() {
   engine.pitch = { saMidi: S.saMidi, cents: S.cents, a4: S.a4 };
   engine.surTabla = S.surTabla;
+  engine.feel = S.feel;
   engine.tanpuraOctave = S.tanpura.octave;
   engine.applyAt = S.applyAt;
   engine.setTaal(S.taalId, bpmFor(S.taalId));
@@ -221,7 +222,7 @@ function renderGrid(taalId, band) {
     el.setAttribute('aria-label', `Matra ${c.matra}${kind ? ', ' + kind : ''}: ${c.parts.join(' ')}`);
     el.innerHTML = `<span class="num">${c.matra}</span><span class="sign">${signText}</span><span class="bols"></span>`;
     const bols = el.querySelector('.bols');
-    const spans = c.parts.map((p, i) => { const s = document.createElement('span'); s.textContent = p === '-' ? '–' : p; bols.appendChild(s); if (i < c.parts.length - 1) bols.appendChild(document.createTextNode(' ')); return s; });
+    const spans = c.parts.map((p, i) => { const s = document.createElement('span'); s.textContent = p === '-' ? '–' : p.replace(/^[!.](?=.)/, ''); bols.appendChild(s); if (i < c.parts.length - 1) bols.appendChild(document.createTextNode(' ')); return s; });
     el.addEventListener('click', () => pickStartCell(c.index));
     vib.appendChild(el);
     ui.cells.push({ el, spans, cell: c });
@@ -279,6 +280,7 @@ function renderInstruments() {
   $('tan-octave').value = tp.octave;
   $('dayan-vol').value = S.mix.dayan; $('bayan-vol').value = S.mix.bayan;
   $('sur-tabla').checked = S.surTabla;
+  $('feel').value = S.feel;
   renderPlayState();
 }
 
@@ -451,7 +453,8 @@ function onPlayPress() {
 function loadPreset(p) {
   const s = p.settings;
   if (data.byId.has(s.taalId)) { S.taalId = s.taalId; S.bpmByTaal[s.taalId] = s.bpm; }
-  Object.assign(S, { saMidi: s.saMidi, cents: s.cents, a4: s.a4, variant: s.variant || 'auto', surTabla: !!s.surTabla });
+  Object.assign(S, { saMidi: s.saMidi, cents: s.cents, a4: s.a4, variant: s.variant || 'auto', surTabla: !!s.surTabla, feel: typeof s.feel === 'number' ? s.feel : S.feel });
+  engine.feel = S.feel;
   S.tanpura = { ...S.tanpura, ...s.tanpura, vol: { ...S.tanpura.vol, ...(s.tanpura && s.tanpura.vol) } };
   S.mix = { ...S.mix, ...s.mix };
   save();
@@ -470,7 +473,7 @@ function loadPreset(p) {
 function currentPresetSettings() {
   return {
     saMidi: S.saMidi, cents: S.cents, a4: S.a4, taalId: S.taalId, variant: S.variant, bpm: bpmFor(S.taalId),
-    surTabla: S.surTabla, tanpura: JSON.parse(JSON.stringify(S.tanpura)), mix: { ...S.mix },
+    surTabla: S.surTabla, feel: S.feel, tanpura: JSON.parse(JSON.stringify(S.tanpura)), mix: { ...S.mix },
   };
 }
 
@@ -660,7 +663,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------------------
 // Offline
 
-const CACHE = 'riyaz-v1';
+const CACHE = 'riyaz-v2';
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { $('offline-status').textContent = 'This browser cannot save Riyaz for offline use.'; return; }
   try {
@@ -750,6 +753,7 @@ function bindControls() {
   $('dayan-vol').addEventListener('input', e => { S.mix.dayan = Number(e.target.value); save(); engine.setLevel('dayan', S.mix.dayan); });
   $('bayan-vol').addEventListener('input', e => { S.mix.bayan = Number(e.target.value); save(); engine.setLevel('bayan', S.mix.bayan); });
   $('sur-tabla').addEventListener('change', e => { S.surTabla = e.target.checked; save(); engine.surTabla = S.surTabla; });
+  $('feel').addEventListener('input', e => { S.feel = Number(e.target.value); save(); engine.feel = S.feel; });
 
   // Tanpura
   segHandler('first-string', v => { S.tanpura.first = v; engine.configureTanpura({ first: v }); });

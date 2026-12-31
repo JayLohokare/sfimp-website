@@ -71,12 +71,16 @@ export function compileTheka(taal, vibhagStrings, bolTable) {
       const parts = ct.split('/');
       const strokes = [];
       parts.forEach((p, pi) => {
-        const simple = expandToken(p, bolTable);
+        // '!' before a token marks it strong, '.' marks it soft.
+        let tok = p, accent = null;
+        if (tok.startsWith('!')) { accent = 'strong'; tok = tok.slice(1); }
+        else if (tok.startsWith('.') && tok.length > 1) { accent = 'soft'; tok = tok.slice(1); }
+        const simple = expandToken(tok, bolTable);
         simple.forEach((b, bi) => {
           const at = (pi + bi / simple.length) / parts.length;
           if (b === '-') return;
           if (!bolTable.bols[b]) throw new Error(`${taal.id}: unknown bol "${b}" in "${ct}"`);
-          strokes.push({ at, bol: b, part: pi });
+          strokes.push(accent ? { at, bol: b, part: pi, accent } : { at, bol: b, part: pi });
         });
       });
       cells.push({
@@ -100,7 +104,8 @@ export function compileTheka(taal, vibhagStrings, bolTable) {
   if (Math.abs(total - taal.matras) > 1e-6) {
     throw new Error(`${taal.id}: cells add up to ${total} matras, expected ${taal.matras}`);
   }
-  return { taalId: taal.id, cells, matras: total };
+  const vibhagSigns = taal.vibhag.map((_, vi) => (cells.find(c => c.vibhag === vi && c.firstOfVibhag) || {}).sign || '');
+  return { taalId: taal.id, cells, matras: total, vibhagSigns };
 }
 
 // Every theka of a taal, compiled, keyed by band name.
@@ -118,6 +123,7 @@ export function groupsForTaal(taal, bolTable) {
     const style = bolTable.variantStyles[band] || {};
     for (const c of av.cells) for (const s of c.strokes) {
       const m = bolTable.bols[s.bol];
+      if (m.both) need.add(m.both);
       if (m.dayan) need.add(m.dayan);
       if (m.bayan) need.add(m.bayan === 'ge' && style.bayanGroup ? style.bayanGroup : m.bayan);
     }

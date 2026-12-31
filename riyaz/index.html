@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../home2.css?v=20261215a">
-    <link rel="stylesheet" href="riyaz.css?v=1">
+    <link rel="stylesheet" href="riyaz.css?v=2">
 </head>
 <body class="rz-dark">
     <!-- Navigation (App Bar + Responsive Drawer) -->
@@ -130,6 +130,8 @@
                 </div>
                 <div class="rz-row"><label for="dayan-vol">Dayan</label><input type="range" id="dayan-vol" min="0" max="1.2" step="0.01" value="1"></div>
                 <div class="rz-row"><label for="bayan-vol">Bayan</label><input type="range" id="bayan-vol" min="0" max="1.2" step="0.01" value="0.85"></div>
+                <div class="rz-row"><label for="feel">Accents</label><span class="rz-muted">Plain</span><input type="range" id="feel" min="0" max="1" step="0.05" value="0.8" aria-describedby="feel-help"><span class="rz-muted">Strong</span></div>
+                <p class="rz-muted" id="feel-help">Strong plays sam hardest, then the taali beats, softer in khaali and between beats, the way a tabla player shapes the theka. Timing always stays exact.</p>
                 <div class="rz-row rz-check"><input type="checkbox" id="sur-tabla"><label for="sur-tabla">Sur tabla: when Sa is B2 or higher, tune the tabla an octave lower</label></div>
             </div>
 
@@ -240,7 +242,7 @@
                     <button class="rz-btn" id="theme-toggle">Light theme</button>
                 </div>
                 <p class="rz-muted">Riyaz keeps your settings, presets and practice time on this device only. Nothing is uploaded.</p>
-                <p class="rz-muted">Tabla strokes: the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura plucks: recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
+                <p class="rz-muted">Tabla strokes: recordings from the Naad tabla composer by Oormi Creations (MIT licence) and the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura plucks: recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
             </div>
         </details>
 
@@ -306,6 +308,6 @@
         backdrop?.addEventListener('click', closeMenu);
     })();
     </script>
-    <script type="module" src="js/app.js?v=1"></script>
+    <script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

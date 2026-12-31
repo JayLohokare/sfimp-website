@@ -2,13 +2,13 @@
 // opens and plays with no connection. Bump VERSION whenever any file below
 // changes, so phones pick up the new copy.
 
-const VERSION = 'riyaz-v1';
+const VERSION = 'riyaz-v2';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=1',
-  'js/app.js?v=1',
+  'riyaz.css?v=2',
+  'js/app.js?v=2',
   'js/engine.js',
   'js/theka.js',
   'js/store.js',
@@ -24,11 +24,31 @@ const SHELL = [
 ];
 
 const SAMPLES = [
-  'tabla/na.mp3', 'tabla/na-open.mp3',
-  'tabla/tun.mp3', 'tabla/tun_2.mp3', 'tabla/tun_3.mp3',
-  'tabla/te.mp3', 'tabla/te_2.mp3', 'tabla/re.mp3',
-  'tabla/ke.mp3', 'tabla/ke_2.mp3', 'tabla/ke_3.mp3',
-  'tabla/ghe.mp3', 'tabla/ghe_4.mp3', 'tabla/ghe_5.mp3', 'tabla/ghe_6.mp3', 'tabla/ghe_7.mp3',
+  'tabla/dha_1.mp3',
+  'tabla/dha_2.mp3',
+  'tabla/dha_3.mp3',
+  'tabla/dhin_1.mp3',
+  'tabla/dhin_2.mp3',
+  'tabla/na_1.mp3',
+  'tabla/na_2.mp3',
+  'tabla/tin_1.mp3',
+  'tabla/tun_1.mp3',
+  'tabla/tun_2.mp3',
+  'tabla/tun_3.mp3',
+  'tabla/ti_1.mp3',
+  'tabla/te_1.mp3',
+  'tabla/te_2.mp3',
+  'tabla/re_1.mp3',
+  'tabla/ke_1.mp3',
+  'tabla/ke_2.mp3',
+  'tabla/ke_3.mp3',
+  'tabla/ke_4.mp3',
+  'tabla/ge_1.mp3',
+  'tabla/ge_2.mp3',
+  'tabla/ge_3.mp3',
+  'tabla/geopen_1.mp3',
+  'tabla/geopen_2.mp3',
+  'tabla/gebend_1.mp3',
   'tanpura/csharp.mp3', 'tanpura/gsharp.mp3',
 ].map(f => 'samples/' + f);
 

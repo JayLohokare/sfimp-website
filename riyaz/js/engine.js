@@ -58,7 +58,11 @@ export class RiyazEngine {
       countIn: 0, stopRequest: null, startedAt: 0,
     };
     this.pending = {};
-    this.voices = { dayan: null, bayan: null };
+    this.voices = { dayan: null, bayan: null, both: null };
+    this.avartanLift = 1;
+    this.feel = 0.8;            // 0 = every stroke the same level, 1 = full accents and dynamics
+    this.rand = mulberry32(20261231);
+    this.levels = { dayan: 1, bayan: 0.85 };
     this.activeVoices = new Set();
 
     // Tanpura state
@@ -83,10 +87,19 @@ export class RiyazEngine {
     const g = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; };
     const pan = () => (ctx.createStereoPanner ? ctx.createStereoPanner() : g(1));
     this.master = g(0.9);
-    this.master.connect(ctx.destination);
+    if (ctx.createDynamicsCompressor) {
+      // A gentle limiter so loud sam strokes over the tanpura never clip.
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12;
+      lim.attack.value = 0.003; lim.release.value = 0.12;
+      this.master.connect(lim); lim.connect(ctx.destination);
+    } else {
+      this.master.connect(ctx.destination);
+    }
     this.tablaPan = pan(); this.tablaGain = g(0.9);
     this.dayanGain = g(1.0); this.bayanGain = g(0.85);
-    this.dayanGain.connect(this.tablaGain); this.bayanGain.connect(this.tablaGain);
+    this.bothGain = g(0.92); // recorded strokes on both drums (dha, dhin)
+    this.dayanGain.connect(this.tablaGain); this.bayanGain.connect(this.tablaGain); this.bothGain.connect(this.tablaGain);
     this.tablaGain.connect(this.tablaPan); this.tablaPan.connect(this.master);
     this.tanpuraPan = pan(); this.tanpuraGain = g(0.6); this.tanpuraFade = g(1.0);
     this.tanpuraFade.connect(this.tanpuraGain); this.tanpuraGain.connect(this.tanpuraPan); this.tanpuraPan.connect(this.master);
@@ -142,14 +155,14 @@ export class RiyazEngine {
     const files = [];
     for (const g of groups) {
       const grp = this.bolTable.groups[g];
-      if (grp) files.push(...grp.files);
+      if (grp) files.push(...grp.files.map(fileOf));
     }
     return files;
   }
 
   allFiles() {
     const files = new Set();
-    for (const g of Object.values(this.bolTable.groups)) g.files.forEach(f => files.add(f));
+    for (const g of Object.values(this.bolTable.groups)) g.files.forEach(f => files.add(fileOf(f)));
     Object.values(TANPURA.files).forEach(f => files.add(f));
     return [...files];
   }
@@ -165,8 +178,9 @@ export class RiyazEngine {
     this.rr.set(group, n + 1);
     // Rotate through equivalent takes; skip ones not decoded yet.
     for (let i = 0; i < grp.files.length; i++) {
-      const f = grp.files[(n + i) % grp.files.length];
-      if (this.buffers.has(f)) return { entry: this.buffers.get(f), drum: grp.drum };
+      const item = grp.files[(n + i) % grp.files.length];
+      const f = fileOf(item);
+      if (this.buffers.has(f)) return { entry: this.buffers.get(f), drum: grp.drum, hz: typeof item === 'object' ? item.hz : null };
     }
     return null;
   }
@@ -279,6 +293,7 @@ export class RiyazEngine {
       const style = this.bolTable.variantStyles[band] || {};
       for (const c of av.cells) for (const s of c.strokes) {
         const m = this.bolTable.bols[s.bol];
+        if (m.both) need.add(m.both);
         if (m.dayan) need.add(m.dayan);
         if (m.bayan) need.add(m.bayan === 'ge' && style.bayanGroup ? style.bayanGroup : m.bayan);
       }
@@ -294,6 +309,7 @@ export class RiyazEngine {
       t.running = false;
       this.choke('dayan', this.ctx.currentTime, 0.03);
       this.choke('bayan', this.ctx.currentTime, 0.03);
+      this.choke('both', this.ctx.currentTime, 0.03);
       for (const v of this.activeVoices) if (v.drum === 'click' || v.time > this.ctx.currentTime) this.killVoice(v, this.ctx.currentTime);
       this.emit({ type: 'tabla-stop', time: this.ctx.currentTime });
       return;
@@ -419,10 +435,10 @@ export class RiyazEngine {
     const style = this.bolTable.variantStyles[t.band] || {};
     const rate = this.dayanRate();
     this.emit({ type: 'cell', time, cellIndex: cell.index, avartan: t.avartan, taalId: t.taalId, band: t.band, bpm: t.bpm, dur: cellLen });
+    if (cell.isSam) this.avartanLift = 1 + (this.rand() - 0.5) * 0.06; // each cycle a little different
     for (const s of cell.strokes) {
       const at = time + s.at * cellLen;
-      const accent = cell.isSam && s.at === 0 ? (style.accent || 1.1) : (cell.sign && cell.sign !== '0' && s.at === 0 ? 1.04 : 1);
-      this.playBol(s.bol, at, (style.gain || 1) * accent, rate, style);
+      this.playBol(s.bol, at, this.velocity(t.av, cell, s, style), rate, style);
       this.emit({ type: 'stroke', time: at, cellIndex: cell.index, part: s.part, bol: s.bol });
     }
 
@@ -437,7 +453,7 @@ export class RiyazEngine {
     const band = this.resolveBand(t.taalId, t.variant, t.bpm);
     const cell = this.getCompiled(t.taalId)[band].cells[0];
     const style = this.bolTable.variantStyles[band] || {};
-    for (const s of cell.strokes.filter(s => s.at === 0)) this.playBol(s.bol, time, (style.gain || 1) * (style.accent || 1.1), this.dayanRate(), style);
+    for (const s of cell.strokes.filter(s => s.at === 0)) this.playBol(s.bol, time, Math.min(1.15, (style.accent || 1.1)), this.dayanRate(), style);
     this.emit({ type: 'cell', time, cellIndex: 0, avartan: t.avartan, taalId: t.taalId, band, bpm: t.bpm, dur: 60 / t.bpm, landing: true });
     this.finishStop(time + 0.01);
   }
@@ -448,17 +464,64 @@ export class RiyazEngine {
     this.emit({ type: 'tabla-stop', time });
   }
 
-  playBol(bol, time, gain, rate, style) {
+  // How hard a stroke is played, from where it falls in the cycle: sam
+  // strongest, then the first beat of each taali vibhag, lighter in khaali,
+  // lighter again between beats. 'feel' scales the whole shape; a small
+  // variation keeps repeats from sounding stamped out. Timing is never moved.
+  velocity(av, cell, s, style) {
+    const kinds = this.bolTable.strokeKinds || {};
+    const closed = (kinds.closed || []).includes(s.bol);
+    const khaaliVibhag = (av.vibhagSigns || [])[cell.vibhag] === '0';
+    let v;
+    if (s.at === 0) {
+      if (cell.isSam) v = style.accent || 1.1;
+      else if (cell.firstOfVibhag) v = khaaliVibhag ? 0.86 : 0.95;
+      else v = 0.8;
+    } else {
+      v = 0.66;
+    }
+    if (khaaliVibhag && !cell.isSam) v *= 0.92;
+    if (closed) v *= (kinds.levels && kinds.levels.closed) || 0.82;
+    if (s.accent === 'strong') v *= 1.15;
+    if (s.accent === 'soft') v *= 0.6;
+    // A slight lift into sam on the last matra of the cycle.
+    if (cell.index === av.cells.length - 1) v *= 1.05;
+    v *= this.avartanLift || 1;
+    v *= 1 + (this.rand() - 0.5) * 0.12;
+    const f = Math.max(0, Math.min(1, this.feel));
+    v = 0.85 + (v - 0.85) * f;
+    return Math.max(0.2, Math.min(1.2, v * (style.gain || 1)));
+  }
+
+  playBol(bol, time, vel, rate, style) {
     const m = this.bolTable.bols[bol];
     if (!m) return;
+    const ref = this.bolTable.reference;
+    const closed = ((this.bolTable.strokeKinds || {}).closed || []).includes(bol);
+    if (m.both) {
+      const take = this.pickTake(m.both);
+      if (take) {
+        const r = rate * (take.hz ? ref.dayanSaHz / take.hz : 1);
+        this.play(take, time, { drum: 'both', gain: vel, vel, rate: r, dest: this.bothGain, closed });
+        return;
+      }
+    }
     if (m.dayan) {
       const take = this.pickTake(m.dayan);
-      if (take) this.play(take, time, { drum: 'dayan', gain, rate, dest: this.dayanGain, choke: true });
+      if (take) {
+        const r = rate * (take.hz ? ref.dayanSaHz / take.hz : 1);
+        this.play(take, time, { drum: 'dayan', gain: vel, vel, rate: r, dest: this.dayanGain, closed });
+      }
     }
     if (m.bayan) {
       const grp = m.bayan === 'ge' && style.bayanGroup && this.bolTable.groups[style.bayanGroup] ? style.bayanGroup : m.bayan;
       const take = this.pickTake(grp) || this.pickTake(m.bayan);
-      if (take) this.play(take, time, { drum: 'bayan', gain, rate: 1, dest: this.bayanGain, choke: true });
+      if (take) {
+        // The bayan follows the same shift as the dayan, so a recorded dha and
+        // a separate ge always sound like the same drum.
+        const r = rate * (take.hz ? (ref.bayanHz || take.hz) / take.hz : 1);
+        this.play(take, time, { drum: 'bayan', gain: vel * (m.dayan ? 0.9 : 1), vel, rate: r, dest: this.bayanGain, closed });
+      }
     }
   }
 
@@ -493,24 +556,52 @@ export class RiyazEngine {
 
   // ---- Voices --------------------------------------------------------------
 
-  play(take, time, { drum, gain = 1, rate = 1, dest, choke = false }) {
+  play(take, time, { drum, gain = 1, vel = null, rate = 1, dest, closed = false }) {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = take.entry.buffer;
     src.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = gain;
-    src.connect(g); g.connect(dest);
-    const v = { src, g, drum, time };
-    if (choke) {
-      // A new stroke on the same drum damps the one still ringing.
-      this.choke(drum, time, 0.035);
-      this.voices[drum] = v;
+    let head = g;
+    if (vel != null && ctx.createBiquadFilter) {
+      // Softer strokes are darker, as on a real drum.
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.Q.value = 0.5;
+      f.frequency.value = Math.min(18000, 1800 + 14000 * vel * vel);
+      src.connect(f); f.connect(g);
+      head = f;
+    } else {
+      src.connect(g);
     }
+    g.connect(dest);
+    const v = { src, g, drum, time, closed };
+    if (drum === 'dayan' || drum === 'bayan' || drum === 'both') { this.damp(drum, time, closed); this.voices[drum] = v; }
     src.start(Math.max(time, ctx.currentTime), take.entry.offset);
     this.activeVoices.add(v);
-    src.onended = () => { this.activeVoices.delete(v); try { g.disconnect(); } catch (e) {} };
+    src.onended = () => { this.activeVoices.delete(v); try { g.disconnect(); if (head !== g) head.disconnect(); } catch (e) {} };
     return v;
+  }
+
+  // A new stroke damps what is still ringing on the same drum. Closed strokes
+  // (hand resting on the skin) stop it quickly; open strokes let it fade into
+  // the new one, and a recorded dha keeps its bayan ringing under a dayan stroke.
+  damp(drum, time, closed) {
+    const T = { closed: 0.02, open: 0.07, underBoth: 0.18, bayanOpen: 0.16 };
+    const hit = (slot, tau) => { const p = this.voices[slot]; if (p) { this.release(p, time, tau); this.voices[slot] = null; } };
+    if (drum === 'both') {
+      hit('dayan', 0.05); hit('bayan', 0.12);
+      if (this.voices.both) this.release(this.voices.both, time, 0.06);
+    } else if (drum === 'dayan') {
+      hit('dayan', closed ? T.closed : T.open);
+      const b = this.voices.both;
+      if (b) { this.release(b, time, closed ? 0.05 : T.underBoth); this.voices.both = null; }
+    } else if (drum === 'bayan') {
+      hit('bayan', closed ? T.closed : T.bayanOpen);
+      const b = this.voices.both;
+      if (b && closed) { this.release(b, time, 0.04); this.voices.both = null; }
+    }
   }
 
   choke(drum, time, tau) {
@@ -523,8 +614,8 @@ export class RiyazEngine {
   release(v, time, tau) {
     const t = Math.max(time, this.ctx.currentTime);
     try {
-      v.g.gain.setTargetAtTime(0, t, tau / 3);
-      v.src.stop(t + tau * 3 + 0.02);
+      v.g.gain.setTargetAtTime(0, t, tau / 2.5);
+      v.src.stop(t + tau * 3 + 0.03);
     } catch (e) {}
   }
 
@@ -535,7 +626,12 @@ export class RiyazEngine {
   // ---- Mixer ---------------------------------------------------------------
 
   setLevel(name, value) {
+    if (name === 'dayan' || name === 'bayan') this.levels[name] = value;
     if (!this.ctx) return;
+    if (name === 'dayan' || name === 'bayan') {
+      // Recorded dha/dhin carry both drums, so they follow the average.
+      this.bothGain.gain.setTargetAtTime((this.levels.dayan + this.levels.bayan) / 2 * 1.08, this.ctx.currentTime, 0.02);
+    }
     const map = { master: this.master, tabla: this.tablaGain, dayan: this.dayanGain, bayan: this.bayanGain, tanpura: this.tanpuraGain };
     const node = map[name];
     if (node) node.gain.setTargetAtTime(value, this.ctx.currentTime, 0.02);
@@ -567,4 +663,16 @@ export function onsetOffset(buffer) {
     if (Math.abs(d[i]) >= thr) return Math.max(0, (i - 16) / buffer.sampleRate);
   }
   return 0;
+}
+
+function fileOf(item) { return typeof item === 'string' ? item : item.file; }
+
+// Small seeded random generator, so dynamics vary without Math.random churn.
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
 }

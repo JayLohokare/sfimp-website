@@ -30,8 +30,15 @@ the old copy pick up the new one.
   Keherwa, Dadra, Bhajani, Chautaal, Deepchandi, Dhamar, Jhoomra, Tilwada.
   Madhya thekas checked against two published tables (see `CREDITS.txt`).
   Vilambit and drut thekas for the big five, chosen by tempo or by hand.
-- Tabla from recorded CC0 strokes; dayan tuned to Sa by playback rate; equal
-  takes rotated; a new stroke damps the one still ringing on the same drum.
+- Tabla from recorded strokes, including real recorded dha and dhin (not two
+  sounds layered), all from tablas tuned near C#4 and shifted to Sa; the bayan
+  follows the same shift. Equal takes are rotated.
+- Accents and dynamics: sam strongest, then taali beats, softer in khaali and
+  between beats, a lift into sam, small variation between strokes and cycles,
+  and softer strokes are darker in tone. An Accents slider runs from plain to
+  strong. Timing is never moved.
+- Open strokes ring into the next one, closed strokes stop the ring, and a
+  recorded dha keeps its bayan resonance under a following dayan stroke.
 - Tanpura from recorded CC0 plucks, string by string: first string Pa, Ma, Ni
   or Sa; 4 or 5 strings; cycle speed; per-string volume; fade-out on stop;
   octave choice.
@@ -48,7 +55,7 @@ the old copy pick up the new one.
 - Sound quality depends on the recordings. These are the best openly licensed
   ones found; the spec's own recommendation (record SFIMP players) still
   stands, and swapping files only needs `data/bols.json` and `sw.js`.
-- Only one recording per stroke loudness, so accents are done with level.
+- Only one recording per stroke loudness, so accents are made with level and tone.
 - The tanpura is a Swar Sangam recorded in C#, with no separate low Sa string:
   the kharaj plays the Sa pluck an octave down. No female (higher) tanpura.
 - Vilambit and drut thekas, and the Bhajani split into matras, are drafts for
