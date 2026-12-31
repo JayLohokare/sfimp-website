@@ -1,0 +1,682 @@
+{
+  "_about": "Taal library for Riyaz. One string per vibhag; cells (matras) separated by spaces; '/' splits a matra into equal parts; '-' is a held matra or rest. Bols and compounds are mapped to recordings in bols.json. 'verified' lists the published tables each madhya theka was checked against, bol by bol. Vilambit and drut thekas marked 'draft' still need a tabla player's review.",
+  "sources": {
+    "ragajunglism": "Raga Junglism, Hindustani Tala Index (ragajunglism.org/ragas/talas)",
+    "gangolli": "R. Gangolli, Music 428 theka sheet, University of Washington (sites.math.washington.edu/~gangolli/Music428Thekas.html)"
+  },
+  "taals": [
+    {
+      "id": "teentaal",
+      "name": "Teentaal",
+      "aliases": [
+        "Tintal",
+        "Teen Taal",
+        "Trital"
+      ],
+      "matras": 16,
+      "vibhag": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "taali": [
+        1,
+        5,
+        13
+      ],
+      "khaali": [
+        9
+      ],
+      "category": "classical",
+      "manjira": false,
+      "tempoRange": [
+        20,
+        600
+      ],
+      "defaultTempo": 120,
+      "bands": {
+        "vilambit": [
+          20,
+          59
+        ],
+        "madhya": [
+          60,
+          180
+        ],
+        "drut": [
+          181,
+          600
+        ]
+      },
+      "thekas": {
+        "madhya": [
+          "dha dhin dhin dha",
+          "dha dhin dhin dha",
+          "dha tin tin ta",
+          "ta dhin dhin dha"
+        ],
+        "vilambit": [
+          "dha/-/-/ge dhin/-/-/- dhin/-/-/- dha/-/tira/kita",
+          "dha/-/-/ge dhin/-/-/- dhin/-/-/- dha/-/tira/kita",
+          "dha/-/-/ke tin/-/-/- tin/-/-/- ta/-/tira/kita",
+          "ta/-/-/ge dhin/-/-/- dhin/-/-/- dha/-/tira/kita"
+        ],
+        "drut": [
+          "dha dhin dhin dha",
+          "dha dhin dhin dha",
+          "dha tin tin ta",
+          "ta dhin dhin dha"
+        ]
+      },
+      "draft": [
+        "vilambit",
+        "drut"
+      ],
+      "verified": {
+        "madhya": [
+          "ragajunglism",
+          "gangolli"
+        ]
+      },
+      "note": "Third vibhag ends 'ta' and the fourth starts 'ta' as in Gangolli; Raga Junglism writes 'na' for both, which is the same open stroke here."
+    },
+    {
+      "id": "ektaal",
+      "name": "Ektaal",
+      "aliases": [
+        "Ektal",
+        "Ek Taal",
+        "Iktala"
+      ],
+      "matras": 12,
+      "vibhag": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "taali": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "khaali": [
+        3,
+        7
+      ],
+      "category": "classical",
+      "manjira": false,
+      "tempoRange": [
+        10,
+        500
+      ],
+      "defaultTempo": 90,
+      "bands": {
+        "vilambit": [
+          10,
+          49
+        ],
+        "madhya": [
+          50,
+          160
+        ],
+        "drut": [
+          161,
+          500
+        ]
+      },
+      "thekas": {
+        "madhya": [
+          "dhin dhin",
+          "dhage tirakita",
+          "tu na",
+          "kat ta",
+          "dhage tirakita",
+          "dhi na"
+        ],
+        "vilambit": [
+          "dhin/-/-/- dhin/-/-/ge",
+          "dha/-/ge/- tira/-/kita/-",
+          "tu/-/-/- na/-/-/-",
+          "kat/-/-/- ta/-/-/ge",
+          "dha/-/ge/- tira/-/kita/-",
+          "dhi/-/-/- na/-/-/ge"
+        ],
+        "drut": [
+          "dhin dhin",
+          "dhage tirakita",
+          "tu na",
+          "kat ta",
+          "dhage tirakita",
+          "dhi na"
+        ]
+      },
+      "draft": [
+        "vilambit",
+        "drut"
+      ],
+      "verified": {
+        "madhya": [
+          "gangolli"
+        ]
+      },
+      "note": "Raga Junglism prints a different Ektaal (Dhin Dhin Na TRKT / Tun Na Te Te / DhaGi TeTe GiTa KiTe). This uses the more widely taught form from Gangolli."
+    },
+    {
+      "id": "jhaptaal",
+      "name": "Jhaptaal",
+      "aliases": [
+        "Jhaptal",
+        "Jhap Taal"
+      ],
+      "matras": 10,
+      "vibhag": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "taali": [
+        1,
+        3,
+        8
+      ],
+      "khaali": [
+        6
+      ],
+      "category": "classical",
+      "manjira": false,
+      "tempoRange": [
+        30,
+        400
+      ],
+      "defaultTempo": 110,
+      "bands": {
+        "vilambit": [
+          30,
+          59
+        ],
+        "madhya": [
+          60,
+          170
+        ],
+        "drut": [
+          171,
+          400
+        ]
+      },
+      "thekas": {
+        "madhya": [
+          "dhi na",
+          "dhi dhi na",
+          "tin na",
+          "dhi dhi na"
+        ],
+        "vilambit": [
+          "dhi/-/-/- na/-/-/ge",
+          "dhi/-/-/- dhi/-/-/- na/-/-/-",
+          "tin/-/-/- na/-/-/ke",
+          "dhi/-/-/- dhi/-/-/- na/-/tira/kita"
+        ],
+        "drut": [
+          "dhi na",
+          "dhi dhi na",
+          "tin na",
+          "dhi dhi na"
+        ]
+      },
+      "draft": [
+        "vilambit",
+        "drut"
+      ],
+      "verified": {
+        "madhya": [
+          "ragajunglism",
+          "gangolli"
+        ]
+      }
+    },
+    {
+      "id": "rupak",
+      "name": "Rupak",
+      "aliases": [
+        "Rupak Taal",
+        "Roopak"
+      ],
+      "matras": 7,
+      "vibhag": [
+        3,
+        2,
+        2
+      ],
+      "taali": [
+        4,
+        6
+      ],
+      "khaali": [
+        1
+      ],
+      "category": "classical",
+      "manjira": false,
+      "tempoRange": [
+        40,
+        400
+      ],
+      "defaultTempo": 100,
+      "bands": {
+        "vilambit": [
+          40,
+          69
+        ],
+        "madhya": [
+          70,
+          180
+        ],
+        "drut": [
+          181,
+          400
+        ]
+      },
+      "thekas": {
+        "madhya": [
+          "tin tin na",
+          "dhi na",
+          "dhi na"
+        ],
+        "vilambit": [
+          "tin/-/-/- tin/-/-/- na/-/-/ke",
+          "dhi/-/-/- na/-/-/ge",
+          "dhi/-/-/- na/-/tira/kita"
+        ],
+        "drut": [
+          "tin tin na",
+          "dhi na",
+          "dhi na"
+        ]
+      },
+      "draft": [
+        "vilambit",
+        "drut"
+      ],
+      "verified": {
+        "madhya": [
+          "ragajunglism",
+          "gangolli"
+        ]
+      },
+      "note": "Sam falls on khaali, so the first matra shows 0 with the sam mark."
+    },
+    {
+      "id": "keherwa",
+      "name": "Keherwa",
+      "aliases": [
+        "Kaharwa",
+        "Kehrwa"
+      ],
+      "matras": 8,
+      "vibhag": [
+        4,
+        4
+      ],
+      "taali": [
+        1
+      ],
+      "khaali": [
+        5
+      ],
+      "category": "light",
+      "manjira": true,
+      "tempoRange": [
+        50,
+        400
+      ],
+      "defaultTempo": 140,
+      "bands": {
+        "vilambit": [
+          50,
+          79
+        ],
+        "madhya": [
+          80,
+          200
+        ],
+        "drut": [
+          201,
+          400
+        ]
+      },
+      "thekas": {
+        "madhya": [
+          "dha ge na ti",
+          "na ke dhi na"
+        ],
+        "vilambit": [
+          "dha/-/-/- ge/-/-/- na/-/-/- ti/-/-/ke",
+          "na/-/-/- ke/-/-/- dhi/-/-/- na/-/tira/kita"
+        ],
+        "drut": [
+          "dha ge na ti",
+          "na ke dhi na"
+        ]
+      },
+      "draft": [
+        "vilambit",
+        "drut"
+      ],
+      "verified": {
+        "madhya": [
+          "gangolli"
+        ]
+      },
+      "note": "Widely taught form. Raga Junglism writes the second half 'Na Ge Dhin Na'; Gangolli's 8-beat dadra-family line reads 'Na ka dhe na'."
+    },
+    {
+      "id": "dadra",
+      "name": "Dadra",
+      "aliases": [
+        "Dadra Taal"
+      ],
+      "matras": 6,
+      "vibhag": [
+        3,
+        3
+      ],
+      "taali": [
+        1
+      ],
+      "khaali": [
+        4
+      ],
+      "category": "light",
+      "manjira": true,
+      "tempoRange": [
+        50,
+        400
+      ],
+      "defaultTempo": 120,
+      "thekas": {
+        "madhya": [
+          "dha dhin na",
+          "dha tin na"
+        ]
+      },
+      "verified": {
+        "madhya": [
+          "ragajunglism",
+          "gangolli"
+        ]
+      },
+      "note": "Raga Junglism has 'Tun' for the fifth matra; Gangolli has 'tin'. This uses tin."
+    },
+    {
+      "id": "bhajani",
+      "name": "Bhajani",
+      "aliases": [
+        "Bhajan Theka",
+        "Bhajani Keherwa"
+      ],
+      "matras": 8,
+      "vibhag": [
+        4,
+        4
+      ],
+      "taali": [
+        1
+      ],
+      "khaali": [
+        5
+      ],
+      "category": "bhajan",
+      "manjira": true,
+      "tempoRange": [
+        50,
+        300
+      ],
+      "defaultTempo": 110,
+      "thekas": {
+        "madhya": [
+          "dhin dhin/na -/ke tin",
+          "tin tin/na -/ke dhin"
+        ]
+      },
+      "draft": [
+        "madhya"
+      ],
+      "verified": {
+        "madhya": [
+          "gangolli"
+        ]
+      },
+      "note": "Bols from Gangolli's 'Bhajani keherwa' (Dhin dhin na - ke tin | tin tin na - ke dhin). The split of those bols into matras is a draft and needs a tabla player's check."
+    },
+    {
+      "id": "chautaal",
+      "name": "Chautaal",
+      "aliases": [
+        "Chautal",
+        "Choutaal",
+        "Chaartaal"
+      ],
+      "matras": 12,
+      "vibhag": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "taali": [
+        1,
+        5,
+        9,
+        11
+      ],
+      "khaali": [
+        3,
+        7
+      ],
+      "category": "dhrupad",
+      "manjira": false,
+      "tempoRange": [
+        30,
+        400
+      ],
+      "defaultTempo": 90,
+      "thekas": {
+        "madhya": [
+          "dha dha",
+          "dhin ta",
+          "kita dha",
+          "dhin ta",
+          "tita kata",
+          "gadi gena"
+        ]
+      },
+      "verified": {
+        "madhya": [
+          "ragajunglism",
+          "gangolli"
+        ]
+      },
+      "note": "Six vibhags of two as in Raga Junglism; Gangolli groups it 4-4-2-2 with the same bols. Played here on tabla, not pakhawaj."
+    },
+    {
+      "id": "deepchandi",
+      "name": "Deepchandi",
+      "aliases": [
+        "Dipchandi",
+        "Chanchar"
+      ],
+      "matras": 14,
+      "vibhag": [
+        3,
+        4,
+        3,
+        4
+      ],
+      "taali": [
+        1,
+        4,
+        11
+      ],
+      "khaali": [
+        8
+      ],
+      "category": "light",
+      "manjira": false,
+      "tempoRange": [
+        40,
+        300
+      ],
+      "defaultTempo": 90,
+      "thekas": {
+        "madhya": [
+          "dha dhin -",
+          "dha dha tin -",
+          "ta tin -",
+          "dha dha dhin -"
+        ]
+      },
+      "verified": {
+        "madhya": [
+          "ragajunglism",
+          "gangolli"
+        ]
+      },
+      "note": "Raga Junglism ends on 'Dhin Na'; Gangolli ends on 'dhin -'. This uses Gangolli."
+    },
+    {
+      "id": "dhamar",
+      "name": "Dhamar",
+      "aliases": [
+        "Dhamaar"
+      ],
+      "matras": 14,
+      "vibhag": [
+        5,
+        2,
+        3,
+        4
+      ],
+      "taali": [
+        1,
+        6,
+        11
+      ],
+      "khaali": [
+        8
+      ],
+      "category": "dhrupad",
+      "manjira": false,
+      "tempoRange": [
+        30,
+        300
+      ],
+      "defaultTempo": 80,
+      "thekas": {
+        "madhya": [
+          "ka dhi ta dhi ta",
+          "dha -",
+          "ga ti ta",
+          "ti ta ta -"
+        ]
+      },
+      "verified": {
+        "madhya": [
+          "ragajunglism"
+        ]
+      },
+      "note": "Raga Junglism writes 'Ka Dhe Ta Dhi Ta | Dha - | Gi Ti Ta | Ti Te Ta -'. Clap positions follow the standard 5-2-3-4 layout."
+    },
+    {
+      "id": "jhoomra",
+      "name": "Jhoomra",
+      "aliases": [
+        "Jhumra"
+      ],
+      "matras": 14,
+      "vibhag": [
+        3,
+        4,
+        3,
+        4
+      ],
+      "taali": [
+        1,
+        4,
+        11
+      ],
+      "khaali": [
+        8
+      ],
+      "category": "classical",
+      "manjira": false,
+      "tempoRange": [
+        10,
+        120
+      ],
+      "defaultTempo": 40,
+      "thekas": {
+        "madhya": [
+          "dhin -/dha tirakita",
+          "dhin dhin dhage tirakita",
+          "tin -/ta tirakita",
+          "dhin dhin dhage tirakita"
+        ]
+      },
+      "verified": {
+        "madhya": [
+          "ragajunglism"
+        ]
+      }
+    },
+    {
+      "id": "tilwada",
+      "name": "Tilwada",
+      "aliases": [
+        "Tilwara",
+        "Tilavada"
+      ],
+      "matras": 16,
+      "vibhag": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "taali": [
+        1,
+        5,
+        13
+      ],
+      "khaali": [
+        9
+      ],
+      "category": "classical",
+      "manjira": false,
+      "tempoRange": [
+        10,
+        120
+      ],
+      "defaultTempo": 40,
+      "thekas": {
+        "madhya": [
+          "dha tirakita dhin dhin",
+          "dha dha tin tin",
+          "ta tirakita dhin dhin",
+          "dha dha dhin dhin"
+        ]
+      },
+      "verified": {
+        "madhya": [
+          "ragajunglism"
+        ]
+      }
+    }
+  ]
+}

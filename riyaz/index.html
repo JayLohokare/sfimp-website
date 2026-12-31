@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#141210">
+    <title>Riyaz - SF Indian Music Project</title>
+    <meta name="description" content="Tabla and tanpura practice accompaniment in your browser. Pick a Sa, a taal and a tempo, and press Play. Works offline once loaded.">
+    <link rel="icon" type="image/png" href="../logo.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Riyaz">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../home2.css?v=20261215a">
+    <link rel="stylesheet" href="riyaz.css?v=1">
+</head>
+<body class="rz-dark">
+    <!-- Navigation (App Bar + Responsive Drawer) -->
+    <nav class="h2-nav">
+        <div class="container">
+            <a href="/" class="h2-nav-logo">SF<span>IMP</span></a>
+            <div class="h2-nav-links" id="h2-nav-links">
+                <a href="/">Home</a>
+                <a href="../about.html">About</a>
+                <a href="../programs.html">Programs</a>
+                <a href="../events.html">Events</a>
+                <a href="../media.html">Media</a>
+                <a href="../tools.html" class="active">Tools</a>
+                <a href="../contact.html">Contact</a>
+                <a href="/#donate" class="h2-nav-donate-btn">Donate</a>
+            </div>
+            <button class="h2-nav-toggle" id="h2-nav-toggle" aria-label="Toggle navigation menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </nav>
+    <div class="h2-nav-backdrop" id="h2-nav-backdrop"></div>
+
+    <main class="rz-main" id="rz-app">
+        <!-- 1. Header: name and pitch -->
+        <header class="rz-head">
+            <div class="rz-title">
+                <h1>Riyaz</h1>
+                <p>Tabla and tanpura for your practice. Pick a Sa, a taal and a tempo, then press Play.</p>
+            </div>
+            <section class="rz-pitch" aria-label="Pitch">
+                <div class="rz-sa">
+                    <span class="rz-label" id="sa-label">Sa</span>
+                    <button class="rz-btn rz-step" id="sa-down" aria-label="Sa one semitone down">&minus;</button>
+                    <select id="sa-select" aria-labelledby="sa-label"></select>
+                    <button class="rz-btn rz-step" id="sa-up" aria-label="Sa one semitone up">+</button>
+                </div>
+                <div class="rz-cents">
+                    <label class="rz-label" for="cents">Fine tune</label>
+                    <input type="range" id="cents" min="-50" max="50" step="0.1" value="0">
+                    <output id="cents-out" for="cents">0.0 c</output>
+                </div>
+                <div class="rz-ref" role="group" aria-label="Reference pitch">
+                    <button class="rz-btn rz-toggle" id="ref-440" aria-pressed="true">A 440</button>
+                    <button class="rz-btn rz-toggle" id="ref-432" aria-pressed="false">A 432</button>
+                </div>
+                <div class="rz-pending" id="pitch-pending" hidden>New pitch starts at the next sam</div>
+            </section>
+        </header>
+
+        <!-- 2. Taal section -->
+        <section class="rz-card rz-taal" aria-label="Taal">
+            <div class="rz-taal-top">
+                <input type="search" id="taal-search" placeholder="Search taals" aria-label="Search taals" autocomplete="off">
+                <div class="rz-favs" id="taal-favs" aria-label="Favorite taals"></div>
+            </div>
+            <div class="rz-taal-list" id="taal-list" role="listbox" aria-label="Taals"></div>
+
+            <div class="rz-display" aria-live="off">
+                <div class="rz-display-head">
+                    <div>
+                        <h2 id="taal-name">Teentaal</h2>
+                        <div class="rz-taal-meta" id="taal-meta"></div>
+                    </div>
+                    <div class="rz-counters">
+                        <div><span class="rz-big" id="c-matra">1 / 16</span><span class="rz-small">matra</span></div>
+                        <div><span class="rz-big" id="c-avartan">0</span><span class="rz-small">avartan</span></div>
+                        <div><span class="rz-big" id="c-elapsed">0:00</span><span class="rz-small">elapsed</span></div>
+                    </div>
+                </div>
+                <div class="rz-grid" id="theka-grid" aria-label="Theka"></div>
+                <div class="rz-display-foot">
+                    <span id="theka-band"></span>
+                    <span id="theka-note" class="rz-muted"></span>
+                    <span class="rz-muted" id="start-hint">Tap a matra to start from it.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Transport (sticky) -->
+        <section class="rz-transport" aria-label="Transport">
+            <button class="rz-play" id="play" aria-label="Play">
+                <span class="rz-play-icon" aria-hidden="true"></span>
+                <span class="rz-play-text" id="play-text">Play</span>
+            </button>
+            <div class="rz-tempo">
+                <div class="rz-tempo-row">
+                    <button class="rz-btn" id="t-m5" aria-label="Tempo down 5">&minus;5</button>
+                    <button class="rz-btn" id="t-m1" aria-label="Tempo down 1">&minus;1</button>
+                    <div class="rz-bpm"><span id="bpm">120</span><small>BPM</small></div>
+                    <button class="rz-btn" id="t-p1" aria-label="Tempo up 1">+1</button>
+                    <button class="rz-btn" id="t-p5" aria-label="Tempo up 5">+5</button>
+                    <button class="rz-btn rz-tap" id="tap" aria-label="Tap tempo">Tap</button>
+                </div>
+                <input type="range" id="tempo" min="10" max="700" step="1" value="120" aria-label="Tempo">
+                <div class="rz-tempo-foot">
+                    <span id="laya">Madhya</span>
+                    <label>Theka <select id="variant" aria-label="Theka variant"></select></label>
+                    <span class="rz-pending" id="tempo-pending" hidden></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Instrument cards -->
+        <section class="rz-instruments" aria-label="Instruments">
+            <div class="rz-card rz-inst" id="card-tabla">
+                <div class="rz-inst-head">
+                    <h3>Tabla</h3>
+                    <button class="rz-btn rz-onoff" id="tabla-toggle" aria-pressed="false">Start</button>
+                </div>
+                <div class="rz-row"><label for="dayan-vol">Dayan</label><input type="range" id="dayan-vol" min="0" max="1.2" step="0.01" value="1"></div>
+                <div class="rz-row"><label for="bayan-vol">Bayan</label><input type="range" id="bayan-vol" min="0" max="1.2" step="0.01" value="0.85"></div>
+                <div class="rz-row rz-check"><input type="checkbox" id="sur-tabla"><label for="sur-tabla">Sur tabla: when Sa is B2 or higher, tune the tabla an octave lower</label></div>
+            </div>
+
+            <div class="rz-card rz-inst" id="card-tanpura">
+                <div class="rz-inst-head">
+                    <h3>Tanpura</h3>
+                    <button class="rz-btn rz-onoff" id="tanpura-toggle" aria-pressed="false">Start</button>
+                </div>
+                <div class="rz-row">
+                    <span class="rz-label" id="first-label">First string</span>
+                    <div class="rz-seg" role="radiogroup" aria-labelledby="first-label" id="first-string">
+                        <button role="radio" data-v="Pa">Pa</button><button role="radio" data-v="Ma">Ma</button><button role="radio" data-v="Ni">Ni</button><button role="radio" data-v="Sa">Sa</button>
+                    </div>
+                </div>
+                <div class="rz-row">
+                    <span class="rz-label" id="strings-label">Strings</span>
+                    <div class="rz-seg" role="radiogroup" aria-labelledby="strings-label" id="string-count">
+                        <button role="radio" data-v="4">4</button><button role="radio" data-v="5">5</button>
+                    </div>
+                    <label class="rz-second" id="second-wrap" hidden>Second <select id="second-string">
+                        <option value="Ni">Ni</option><option value="ni">komal Ni</option><option value="Pa">Pa</option><option value="Ma">Ma</option><option value="Ma#">tivra Ma</option><option value="Sa">Sa</option>
+                    </select></label>
+                </div>
+                <div class="rz-row"><label for="tan-speed">Cycle</label><input type="range" id="tan-speed" min="3" max="12" step="0.1" value="5"><output id="tan-speed-out">5.0 s</output></div>
+                <div class="rz-row"><label for="tan-first">First string</label><input type="range" id="tan-first" min="0" max="1.2" step="0.01" value="0.9"></div>
+                <div class="rz-row"><label for="tan-sa">Sa strings</label><input type="range" id="tan-sa" min="0" max="1.2" step="0.01" value="0.8"></div>
+                <div class="rz-row"><label for="tan-kharaj">Low Sa (kharaj)</label><input type="range" id="tan-kharaj" min="0" max="1.2" step="0.01" value="0.6"></div>
+                <div class="rz-row">
+                    <label for="tan-octave">Octave</label>
+                    <select id="tan-octave"><option value="auto">Nearest to Sa</option><option value="lower">One lower</option><option value="higher">One higher</option></select>
+                </div>
+            </div>
+        </section>
+        <div class="rz-all">
+            <button class="rz-btn" id="start-all">Start all</button>
+            <button class="rz-btn" id="stop-all">Stop all</button>
+        </div>
+
+        <!-- 5. Practice drawer -->
+        <details class="rz-card rz-drawer" id="practice">
+            <summary>Practice</summary>
+            <div class="rz-drawer-body">
+                <div class="rz-row rz-check"><input type="checkbox" id="count-in"><label for="count-in">Count in one avartan before the theka starts</label></div>
+                <div class="rz-row">
+                    <span class="rz-label" id="stop-label">Stop</span>
+                    <div class="rz-seg" role="radiogroup" aria-labelledby="stop-label" id="stop-mode">
+                        <button role="radio" data-v="sam">At next sam</button><button role="radio" data-v="beat">At next beat</button><button role="radio" data-v="now">Right away</button>
+                    </div>
+                </div>
+                <div class="rz-row">
+                    <span class="rz-label" id="apply-label">Changes</span>
+                    <div class="rz-seg" role="radiogroup" aria-labelledby="apply-label" id="apply-mode">
+                        <button role="radio" data-v="sam">At next sam</button><button role="radio" data-v="beat">At next beat</button>
+                    </div>
+                    <span class="rz-muted">A new taal always starts at the next sam.</span>
+                </div>
+                <div class="rz-row rz-check"><input type="checkbox" id="wake-lock"><label for="wake-lock">Keep the screen on while playing</label></div>
+
+                <h4>Riyaz timer</h4>
+                <div class="rz-row">
+                    <span>This session <strong id="t-session">0:00</strong></span>
+                    <span>Today <strong id="t-today">0 min</strong></span>
+                    <span>This week <strong id="t-week">0 min</strong></span>
+                </div>
+                <div class="rz-row">
+                    <label for="auto-stop">Stop after</label>
+                    <select id="auto-stop"><option value="0">Off</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option></select>
+                </div>
+
+                <h4>Raag presets</h4>
+                <p class="rz-muted">A raag preset sets the tanpura's first string and suggests a taal. It keeps your Sa, tempo and mix.</p>
+                <div class="rz-row">
+                    <select id="raag-select" aria-label="Raag preset"><option value="">Choose a raag</option></select>
+                </div>
+
+                <h4>Your presets</h4>
+                <div class="rz-row">
+                    <input type="text" id="preset-name" placeholder="Name this setup" aria-label="Preset name" maxlength="60">
+                    <button class="rz-btn" id="preset-save">Save</button>
+                </div>
+                <ul class="rz-presets" id="preset-list"></ul>
+                <div class="rz-row">
+                    <button class="rz-btn" id="preset-export">Export presets</button>
+                    <label class="rz-btn rz-file">Import presets<input type="file" id="preset-import" accept="application/json,.json" hidden></label>
+                </div>
+            </div>
+        </details>
+
+        <!-- 6. Mixer drawer -->
+        <details class="rz-card rz-drawer" id="mixer">
+            <summary>Mixer</summary>
+            <div class="rz-drawer-body">
+                <div class="rz-row"><label for="mix-master">Master</label><input type="range" id="mix-master" min="0" max="1.2" step="0.01" value="0.9"></div>
+                <div class="rz-row"><label for="mix-tabla">Tabla</label><input type="range" id="mix-tabla" min="0" max="1.2" step="0.01" value="0.9"></div>
+                <div class="rz-row"><label for="pan-tabla">Tabla pan</label><input type="range" id="pan-tabla" min="-1" max="1" step="0.01" value="0"></div>
+                <div class="rz-row"><label for="mix-tanpura">Tanpura</label><input type="range" id="mix-tanpura" min="0" max="1.2" step="0.01" value="0.6"></div>
+                <div class="rz-row"><label for="pan-tanpura">Tanpura pan</label><input type="range" id="pan-tanpura" min="-1" max="1" step="0.01" value="0"></div>
+            </div>
+        </details>
+
+        <!-- Offline and about -->
+        <details class="rz-card rz-drawer" id="offline">
+            <summary>Offline and sounds</summary>
+            <div class="rz-drawer-body">
+                <p id="offline-status" class="rz-muted">Checking offline status…</p>
+                <div class="rz-row">
+                    <button class="rz-btn" id="download-all">Save all sounds for offline</button>
+                    <button class="rz-btn" id="theme-toggle">Light theme</button>
+                </div>
+                <p class="rz-muted">Riyaz keeps your settings, presets and practice time on this device only. Nothing is uploaded.</p>
+                <p class="rz-muted">Tabla strokes: the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura plucks: recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
+            </div>
+        </details>
+
+        <div class="rz-toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="h2-footer">
+        <div class="container">
+            <div class="h2-footer-content">
+                <div class="h2-footer-brand">
+                    <h4>SF Indian Music Project, Inc.</h4>
+                    <p>A California 501(c)(3) Nonprofit Public Benefit Corporation dedicated to increasing visibility of and educating people on South Asian culture and music through free lessons, cultural performances, and collaborative artist events.</p>
+                    <span class="h2-footer-legal-badge">EIN: 42-3510629 · 501(c)(3) Public Charity</span>
+                </div>
+                <div class="h2-footer-col">
+                    <h5>Navigation</h5>
+                    <ul class="h2-footer-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="../about.html">About Us</a></li>
+                        <li><a href="../programs.html">Programs</a></li>
+                        <li><a href="../events.html">Events Schedule</a></li>
+                        <li><a href="../media.html">Media</a></li>
+                        <li><a href="../tools.html" class="active">Tools</a></li>
+                        <li><a href="../contact.html">Contact Us</a></li>
+                        <li><a href="../privacy.html">Privacy Policy</a></li>
+                    </ul>
+                </div>
+                <div class="h2-footer-col">
+                    <h5>Headquarters</h5>
+                    <div class="h2-footer-contact-info">
+                        39 Tehama St, Unit 16K<br>
+                        San Francisco, CA 94105<br><br>
+                        <a href="mailto:team@sfindianmusicproject.org">team@sfindianmusicproject.org</a>
+                    </div>
+                </div>
+            </div>
+            <div class="h2-footer-bottom">
+                <div>© 2026 SF Indian Music Project, Inc. All rights reserved.</div>
+                <div>Charity ID / EIN: 42-3510629 · San Francisco, CA</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    // Mobile Navigation Drawer (same as the rest of the site)
+    (function() {
+        const toggleBtn = document.getElementById('h2-nav-toggle');
+        const navLinks = document.getElementById('h2-nav-links');
+        const backdrop = document.getElementById('h2-nav-backdrop');
+        function toggleMenu() {
+            const isOpen = navLinks.classList.toggle('open');
+            toggleBtn.classList.toggle('open', isOpen);
+            backdrop.classList.toggle('open', isOpen);
+            document.body.style.overflow = isOpen ? 'hidden' : '';
+        }
+        function closeMenu() {
+            navLinks.classList.remove('open');
+            toggleBtn.classList.remove('open');
+            backdrop.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        toggleBtn?.addEventListener('click', toggleMenu);
+        backdrop?.addEventListener('click', closeMenu);
+    })();
+    </script>
+    <script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
