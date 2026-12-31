@@ -55,6 +55,35 @@ for (const m of shellBlock.matchAll(/^\s+'([^']+)',$/gm)) {
   ok(existsSync(join(root, p)), `sw.js shell file missing: ${m[1]}`);
 }
 
+// ---- 2b. one build number everywhere, so a phone never mixes old and new files
+{
+  const builds = new Map();
+  const note = (where, n) => builds.set(where, Number(n));
+  const verM = sw.match(/const VERSION = 'riyaz-v(\d+)'/); ok(verM, 'sw.js VERSION is riyaz-vN'); note('sw VERSION', verM[1]);
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  for (const m of html.matchAll(/(?:src|href)="((?:js|data)\/[^"]+|riyaz\.css[^"]*)"/g)) {
+    const v = m[1].match(/\?v=(\d+)$/); ok(v, `index.html loads ${m[1]} with no ?v= number`); note('index ' + m[1], v[1]);
+  }
+  for (const m of shellBlock.matchAll(/^\s+'((?:js|data)\/[^']+|riyaz\.css[^']*)',$/gm)) {
+    const v = m[1].match(/\?v=(\d+)$/); ok(v, `sw.js saves ${m[1]} with no ?v= number`); note('sw ' + m[1], v[1]);
+  }
+  for (const f of ['app.js', 'engine.js', 'theka.js', 'store.js']) {
+    const src = readFileSync(join(root, 'js', f), 'utf8');
+    for (const m of src.matchAll(/from '(\.\/[^']+)'/g)) {
+      const v = m[1].match(/\?v=(\d+)$/); ok(v, `${f} imports ${m[1]} with no ?v= number`); note(`${f} import ${m[1]}`, v[1]);
+    }
+    const b = src.match(/const BUILD = (\d+);/); ok(b, `${f} has no BUILD number`); note(`${f} BUILD`, b[1]);
+  }
+  const app = readFileSync(join(root, 'js', 'app.js'), 'utf8');
+  ok(/data\/\$\{n\}\.json\?v=\$\{BUILD\}/.test(app), 'app.js loads data files with the build number');
+  ok(/const CACHE = 'riyaz-v' \+ BUILD/.test(app), 'app.js cache name follows the build');
+  const nums = new Set(builds.values());
+  ok(nums.size === 1, 'build numbers differ: ' + [...builds].map(([k, v]) => `${k}=${v}`).join(', '));
+  ok(!sw.includes('ignoreSearch'), 'sw.js must not serve a file saved under another ?v= number');
+  ok(/cache: 'reload'/.test(sw), 'sw.js install must skip the HTTP cache');
+  ok(/riyazRecover/.test(html) && /controllerchange/.test(html), 'index.html has the reload and recover guard');
+}
+
 // ---- 3. scheduler with a fake clock
 class FakeParam { constructor(v = 1) { this.value = v; } setValueAtTime() {} setTargetAtTime() {} linearRampToValueAtTime() {} cancelScheduledValues() {} }
 class FakeNode { constructor() { this.gain = new FakeParam(); this.pan = new FakeParam(0); } connect() {} disconnect() {} }

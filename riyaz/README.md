@@ -76,3 +76,14 @@ the old copy pick up the new one.
   would only lose quality, and every browser decodes MP3.
 - Phase 2 and 3 (more taals, variations, layakari, swarmandal, sur-peti,
   manjira, metronome, tempo ramp, lehera, tuner, recorder) are not built.
+
+## Updating
+
+Every file the page loads carries one build number: `?v=N` on the CSS, script
+and data URLs and on each module import, `BUILD = N` in each module, and
+`riyaz-vN` in `sw.js`. Bump them all together when anything changes;
+`tests/run.mjs` fails if they differ. The service worker saves a fresh copy of
+every file at install (it skips the browser's own cache) and only serves an
+exact match, so a phone never mixes an old file with a new one. If a phone
+still ends up with a broken set, the page clears its saved files and reloads
+once by itself.

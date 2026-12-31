@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../home2.css?v=20261215a">
-    <link rel="stylesheet" href="riyaz.css?v=4">
+    <link rel="stylesheet" href="riyaz.css?v=5">
 </head>
 <body class="rz-dark">
     <!-- Navigation (App Bar + Responsive Drawer) -->
@@ -312,6 +312,32 @@
         backdrop?.addEventListener('click', closeMenu);
     })();
     </script>
-    <script type="module" src="js/app.js?v=4"></script>
+    <script>
+    // Keeps the saved copy of Riyaz in one piece. This page always comes fresh
+    // from the network when there is one, so this code runs even if older files
+    // are still saved on the phone.
+    (function() {
+        const KEY = 'riyaz.recovered';
+        // Clear every saved Riyaz file and reload once. Returns true if it will reload.
+        window.riyazRecover = function(why) {
+            try { if (sessionStorage.getItem(KEY)) return false; sessionStorage.setItem(KEY, why || '1'); } catch (e) { return false; }
+            const regs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : Promise.resolve();
+            const keys = window.caches ? caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('riyaz-')).map(k => caches.delete(k)))) : Promise.resolve();
+            Promise.all([regs, keys]).catch(() => {}).then(() => location.reload());
+            return true;
+        };
+        // When a new version takes over, reload so the page and its files match,
+        // unless something is playing.
+        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+            let done = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (done || window.riyazBusy) return;
+                done = true; location.reload();
+            });
+        }
+        window.addEventListener('load', () => setTimeout(() => { try { sessionStorage.removeItem(KEY); } catch (e) {} }, 15000));
+    })();
+    </script>
+    <script type="module" src="js/app.js?v=5" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
 </body>
 </html>
