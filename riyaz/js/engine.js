@@ -76,7 +76,7 @@ export class RiyazEngine {
     // Tanpura state
     this.tanpura = {
       running: false, nextTime: 0, step: 0,
-      cycle: 5, strings: 4, first: 'Pa', second: 'Ni',
+      movement: 0.5, strings: 4, first: 'Pa', second: 'Ni', nextCycle: 0,
       vol: { first: 0.9, sa: 0.8, kharaj: 0.7 },
       streams: [], key: '',
     };
@@ -359,7 +359,6 @@ export class RiyazEngine {
     if (cfg.vol) this.tanpura.vol = { ...this.tanpura.vol, ...cfg.vol };
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    if (cfg.cycle) for (const st of this.tanpura.streams) if (st.lfo) st.lfo.frequency.setTargetAtTime(1 / (this.tanpura.cycle * st.lfoFactor), now, 0.2);
     // Volumes change in place; only a change of note rebuilds the drone.
     if (cfg.vol) for (const st of this.tanpura.streams) st.g.gain.setTargetAtTime(this.streamVol(st.role, st.level), now, 0.05);
   }
@@ -368,11 +367,15 @@ export class RiyazEngine {
   // strings, slightly apart in tuning and phase, as on a real tanpura.
   tanpuraStrings() {
     const tp = this.tanpura;
-    const list = [{ s: tp.first, role: 'first', detune: 0, phase: 0.0 }];
-    if (tp.strings === 5) list.push({ s: tp.second, role: 'first', detune: 1.5, phase: 0.31, level: 0.8 });
-    list.push({ s: 'Sa', role: 'sa', detune: -1.8, phase: 0.17 });
-    list.push({ s: 'Sa', role: 'sa', detune: 2.2, phase: 0.63 });
-    list.push({ s: 'kharaj', role: 'kharaj', detune: 0.6, phase: 0.42 });
+    // 'at' is where in each tanpura cycle the string swells, in the order a
+    // tanpura player sounds them: first string on sam, then the Sa strings,
+    // then the low Sa.
+    const five = tp.strings === 5;
+    const list = [{ s: tp.first, role: 'first', detune: 0, phase: 0.0, at: 0 }];
+    if (five) list.push({ s: tp.second, role: 'first', detune: 1.5, phase: 0.31, level: 0.8, at: 0.2 });
+    list.push({ s: 'Sa', role: 'sa', detune: -1.8, phase: 0.17, at: five ? 0.38 : 0.28 });
+    list.push({ s: 'Sa', role: 'sa', detune: 2.2, phase: 0.63, at: five ? 0.54 : 0.48 });
+    list.push({ s: 'kharaj', role: 'kharaj', detune: 0.6, phase: 0.42, at: five ? 0.7 : 0.68 });
     return list;
   }
 
@@ -392,6 +395,7 @@ export class RiyazEngine {
     if (tp.running) return;
     tp.running = true;
     this.buildDrone(now + 0.05, 1.4);
+    tp.nextCycle = now + 1.0;
     this.emit({ type: 'tanpura-start' });
   }
 
@@ -415,7 +419,7 @@ export class RiyazEngine {
       const vol = this.streamVol(str.role, str.level);
       const target = saT * Math.pow(2, semis / 12) * Math.pow(2, str.detune / 1200);
       const st = this.startStream(entry, file, target / ref, vol, str.phase, when, fade);
-      st.role = str.role; st.level = str.level || 1;
+      st.role = str.role; st.level = str.level || 1; st.at = str.at;
       tp.streams.push(st);
     }
     for (const st of old) this.stopStream(st, when, fade);
@@ -438,21 +442,13 @@ export class RiyazEngine {
     g.gain.value = 0;
     g.gain.setValueAtTime(0, when);
     g.gain.linearRampToValueAtTime(vol, when + fade);
-    // A slow swell on each string, out of step with the others, gives the
-    // drone the gentle movement of a tanpura without any pluck.
+    // Each string swells once per tanpura cycle, timed from the tabla's
+    // tempo and taal (see swellCycle), so the drone moves with the music
+    // without any pluck.
     const sw = ctx.createGain(); sw.gain.value = 1;
-    let lfo = null;
-    const lfoFactor = 0.85 + 0.3 * phase; // each string swells at its own pace
-    if (ctx.createOscillator) {
-      lfo = ctx.createOscillator();
-      lfo.frequency.value = 1 / (this.tanpura.cycle * lfoFactor);
-      const depth = ctx.createGain(); depth.gain.value = 0.14;
-      lfo.connect(depth); depth.connect(sw.gain);
-      lfo.start(when);
-    }
     src.connect(sw); sw.connect(g); g.connect(this.tanpuraFade);
     src.start(when, entry.offset + body * (1 + phase));
-    return { src, g, lfo, lfoFactor };
+    return { src, g, sw };
   }
 
   stopStream(st, when, fade) {
@@ -461,8 +457,46 @@ export class RiyazEngine {
       st.g.gain.setValueAtTime(st.g.gain.value, when);
       st.g.gain.linearRampToValueAtTime(0, when + fade);
       st.src.stop(when + fade + 0.05);
-      if (st.lfo) st.lfo.stop(when + fade + 0.05);
     } catch (e) {}
+  }
+
+  // How many matras one tanpura cycle spans: a whole part of the avartan (or
+  // a whole number of avartans) whose length is closest to about 4.5 s, so
+  // the drone's cycle always lines up with sam and follows the BPM.
+  tanpuraCycleMatras(taalId = this.tabla.taalId, bpm = this.tabla.bpm) {
+    const taal = this.taals.get(taalId);
+    const m = taal.matras;
+    const spm = 60 / bpm;
+    const cands = [];
+    if (Number.isInteger(m)) for (let d = 2; d <= m; d++) if (m % d === 0) cands.push(d);
+    for (let k = 1; k <= 4; k++) cands.push(m * k);
+    let best = cands[0], err = Infinity;
+    for (const c of cands) { const e = Math.abs(Math.log(c * spm / 4.5)); if (e < err - 1e-9) { err = e; best = c; } }
+    return best;
+  }
+
+  tanpuraCycleInfo() {
+    const matras = this.tanpuraCycleMatras();
+    return { matras, seconds: matras * 60 / this.tabla.bpm };
+  }
+
+  // Schedule one cycle of swells: each string rises gently and falls back,
+  // in turn. Cancels whatever was scheduled from `start` on, so the tabla's
+  // sam can take over the timing cleanly.
+  swellCycle(start, dur) {
+    const d = 0.9 * Math.max(0, Math.min(1, this.tanpura.movement));
+    for (const st of this.tanpura.streams) {
+      const p = st.sw.gain;
+      const o = start + Math.max(0.06, (st.at || 0) * dur);
+      try {
+        p.cancelScheduledValues(start);
+        p.setTargetAtTime(1, start, 0.03);
+        p.setValueAtTime(1, o);
+        p.linearRampToValueAtTime(1 + d, o + 0.12 * dur);
+        p.linearRampToValueAtTime(1, o + 0.7 * dur);
+      } catch (e) {}
+    }
+    this.emit({ type: 'swell', time: start, dur });
   }
 
   stopTanpura(fade = 1.6) {
@@ -474,7 +508,7 @@ export class RiyazEngine {
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
     g.linearRampToValueAtTime(0, now + fade);
-    for (const st of tp.streams) { try { st.src.stop(now + fade + 0.05); if (st.lfo) st.lfo.stop(now + fade + 0.05); } catch (e) {} }
+    for (const st of tp.streams) { try { st.src.stop(now + fade + 0.05); } catch (e) {} }
     tp.streams = [];
     this.emit({ type: 'tanpura-stop' });
   }
@@ -491,6 +525,17 @@ export class RiyazEngine {
     if (this.tanpura.running && this.tanpura.key !== this.tanpuraKey()) {
       const when = Math.max(this.ctx.currentTime + 0.02, this.pitchChangeAt || 0);
       this.buildDrone(when, 0.3);
+    }
+    // With the tabla silent (or counting in), the drone keeps its cycle from
+    // the BPM and taal on its own; while the theka plays, its sam sets it.
+    const tp = this.tanpura;
+    if (tp.running && (!this.tabla.running || this.tabla.countIn > 0)) {
+      guard = 0;
+      while (tp.nextCycle < horizon && guard++ < 16) {
+        const info = this.tanpuraCycleInfo();
+        this.swellCycle(tp.nextCycle, info.seconds);
+        tp.nextCycle += info.seconds;
+      }
     }
   }
 
@@ -534,6 +579,14 @@ export class RiyazEngine {
     const rate = this.dayanRate();
     this.emit({ type: 'cell', time, cellIndex: cell.index, avartan: t.avartan, taalId: t.taalId, band: t.band, bpm: t.bpm, dur: cellLen });
     if (cell.isSam) this.avartanLift = 1 + (this.rand() - 0.5) * 0.06; // each cycle a little different
+    if (this.tanpura.running) {
+      const cm = this.tanpuraCycleMatras(t.taalId, t.bpm);
+      const pos = cell.start % cm;
+      if (pos < 1e-9 || Math.abs(pos - cm) < 1e-9) {
+        this.swellCycle(time, cm * spm);
+        this.tanpura.nextCycle = time + cm * spm;
+      }
+    }
     for (const s of cell.strokes) {
       const at = time + s.at * cellLen;
       // Natural timing: a live player is a few milliseconds early or late,

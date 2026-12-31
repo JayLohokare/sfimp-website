@@ -2,13 +2,13 @@
 // opens and plays with no connection. Bump VERSION whenever any file below
 // changes, so phones pick up the new copy.
 
-const VERSION = 'riyaz-v3';
+const VERSION = 'riyaz-v4';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=3',
-  'js/app.js?v=3',
+  'riyaz.css?v=4',
+  'js/app.js?v=4',
   'js/engine.js',
   'js/theka.js',
   'js/store.js',
