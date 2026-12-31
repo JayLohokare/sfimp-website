@@ -39,9 +39,16 @@ the old copy pick up the new one.
   strong. Timing is never moved.
 - Open strokes ring into the next one, closed strokes stop the ring, and a
   recorded dha keeps its bayan resonance under a following dayan stroke.
-- Tanpura from recorded CC0 plucks, string by string: first string Pa, Ma, Ni
-  or Sa; 4 or 5 strings; cycle speed; per-string volume; fade-out on stop;
-  octave choice.
+- Tanpura as a steady drone with no plucks, made from recorded CC0 plucks:
+  each string is a seamless loop of the ringing part of a pluck. First string
+  Pa, Ma, Ni or Sa; 4 or 5 strings; two Sa strings a few cents apart; a slow
+  swell per string (Movement); per-string volume; fade-out on stop; octave
+  choice. A change of Sa crossfades on the tabla's sam.
+- Natural timing: strokes land a few milliseconds around the beat (never more
+  than 12 ms, the cycle itself never drifts), with small changes of pitch and
+  touch and takes picked at random. Set Natural timing to Exact for
+  machine timing.
+- A small room sound on tabla and drone (Room in the mixer), and a limiter.
 - One Sa (A2 to E4), cents fine-tune (0.1 c), A 440 / 432.
 - Tempo buttons, slider, tap tempo, laya readout; count-in; start from any
   matra; stop right away, at the next beat or at the next sam.
@@ -57,7 +64,10 @@ the old copy pick up the new one.
   stands, and swapping files only needs `data/bols.json` and `sw.js`.
 - Only one recording per stroke loudness, so accents are made with level and tone.
 - The tanpura is a Swar Sangam recorded in C#, with no separate low Sa string:
-  the kharaj plays the Sa pluck an octave down. No female (higher) tanpura.
+  the kharaj plays the Sa drone an octave down. No female (higher) tanpura.
+- The tabla recordings are the best openly licensed ones found, but they are
+  few (two or three takes per stroke) and from several sessions. Recording
+  SFIMP players, the spec's own first choice, is the way to real quality.
 - Vilambit and drut thekas, and the Bhajani split into matras, are drafts for
   a tabla player to check.
 - Sounds are MP3, not Opus/AAC: the sources are MP3 already, so re-encoding

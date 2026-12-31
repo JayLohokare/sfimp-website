@@ -11,10 +11,16 @@ const MIN_BPM = 10;
 const MAX_BPM = 700;
 
 // Tanpura reference pitches, measured from the recordings (see samples/CREDITS.md).
+// Tanpura drone loops, built from the recorded plucks (see samples/CREDITS.txt):
+// the ringing part of each pluck, evened out and looped, so the drone is
+// continuous with no pluck attacks. 'body' is the exact repeat length in
+// samples at 44.1 kHz; the files hold several repeats.
 const TANPURA = {
-  saHz: 138.5,   // csharp.mp3: C#3
-  paHz: 103.76,  // gsharp.mp3: G#2, mandra Pa of that C# tanpura
-  files: { sa: 'tanpura/csharp.mp3', pa: 'tanpura/gsharp.mp3' },
+  saHz: 138.5,   // drone_sa.mp3: C#3
+  paHz: 103.76,  // drone_pa.mp3: G#2, mandra Pa of that C# tanpura
+  files: { sa: 'tanpura/drone_sa.mp3', pa: 'tanpura/drone_pa.mp3' },
+  body: { 'tanpura/drone_sa.mp3': 58183, 'tanpura/drone_pa.mp3': 118751 },
+  sampleRate: 44100,
 };
 
 // Tanpura string notes, in semitones from madhya Sa.
@@ -60,7 +66,9 @@ export class RiyazEngine {
     this.pending = {};
     this.voices = { dayan: null, bayan: null, both: null };
     this.avartanLift = 1;
-    this.feel = 0.8;            // 0 = every stroke the same level, 1 = full accents and dynamics
+    this.feel = 0.8;
+    this.humanize = 0.5;        // 0 = machine-exact, 1 = a relaxed live player
+    this.lastTake = new Map();            // 0 = every stroke the same level, 1 = full accents and dynamics
     this.rand = mulberry32(20261231);
     this.levels = { dayan: 1, bayan: 0.85 };
     this.activeVoices = new Set();
@@ -70,7 +78,7 @@ export class RiyazEngine {
       running: false, nextTime: 0, step: 0,
       cycle: 5, strings: 4, first: 'Pa', second: 'Ni',
       vol: { first: 0.9, sa: 0.8, kharaj: 0.7 },
-      lastVoice: new Map(),
+      streams: [], key: '',
     };
   }
 
@@ -104,6 +112,16 @@ export class RiyazEngine {
     this.tanpuraPan = pan(); this.tanpuraGain = g(0.6); this.tanpuraFade = g(1.0);
     this.tanpuraFade.connect(this.tanpuraGain); this.tanpuraGain.connect(this.tanpuraPan); this.tanpuraPan.connect(this.master);
     this.clickGain = g(0.5); this.clickGain.connect(this.master);
+    // A small room, so the tabla and drone sound like they are in a space
+    // rather than dry samples. Built here, so it works offline.
+    if (ctx.createConvolver) {
+      this.room = ctx.createConvolver();
+      this.room.buffer = roomImpulse(ctx);
+      this.roomGain = g(0.35);
+      this.room.connect(this.roomGain); this.roomGain.connect(this.master);
+      this.tablaSend = g(0.22); this.tablaPan.connect(this.tablaSend); this.tablaSend.connect(this.room);
+      this.tanpuraSend = g(0.16); this.tanpuraPan.connect(this.tanpuraSend); this.tanpuraSend.connect(this.room);
+    }
     this.startTimer();
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
@@ -174,15 +192,15 @@ export class RiyazEngine {
   pickTake(group) {
     const grp = this.bolTable.groups[group];
     if (!grp) return null;
-    const n = (this.rr.get(group) || 0);
-    this.rr.set(group, n + 1);
-    // Rotate through equivalent takes; skip ones not decoded yet.
-    for (let i = 0; i < grp.files.length; i++) {
-      const item = grp.files[(n + i) % grp.files.length];
-      const f = fileOf(item);
-      if (this.buffers.has(f)) return { entry: this.buffers.get(f), drum: grp.drum, hz: typeof item === 'object' ? item.hz : null };
-    }
-    return null;
+    // Pick a take at random, never the same one twice in a row, from those
+    // already decoded.
+    const ready = grp.files.filter(it => this.buffers.has(fileOf(it)));
+    if (!ready.length) return null;
+    const last = this.lastTake.get(group);
+    let pool = ready.length > 1 ? ready.filter(it => fileOf(it) !== last) : ready;
+    const item = pool[Math.floor(this.rand() * pool.length)];
+    this.lastTake.set(group, fileOf(item));
+    return { entry: this.buffers.get(fileOf(item)), drum: grp.drum, hz: typeof item === 'object' ? item.hz : null };
   }
 
   // ---- Pitch ---------------------------------------------------------------
@@ -336,25 +354,31 @@ export class RiyazEngine {
 
   // ---- Tanpura controls ----------------------------------------------------
 
-  configureTanpura(cfg) { Object.assign(this.tanpura, cfg); if (cfg.vol) this.tanpura.vol = { ...this.tanpura.vol, ...cfg.vol }; }
+  configureTanpura(cfg) {
+    Object.assign(this.tanpura, cfg);
+    if (cfg.vol) this.tanpura.vol = { ...this.tanpura.vol, ...cfg.vol };
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (cfg.cycle) for (const st of this.tanpura.streams) if (st.lfo) st.lfo.frequency.setTargetAtTime(1 / (this.tanpura.cycle * st.lfoFactor), now, 0.2);
+    // Volumes change in place; only a change of note rebuilds the drone.
+    if (cfg.vol) for (const st of this.tanpura.streams) st.g.gain.setTargetAtTime(this.streamVol(st.role, st.level), now, 0.05);
+  }
 
-  tanpuraPattern() {
+  // The drone's strings: each is a continuous looped stream. Two madhya Sa
+  // strings, slightly apart in tuning and phase, as on a real tanpura.
+  tanpuraStrings() {
     const tp = this.tanpura;
-    if (tp.strings === 5) {
-      return [
-        { s: tp.first, role: 'first', at: 0 },
-        { s: tp.second, role: 'first', at: 0.2 },
-        { s: 'Sa', role: 'sa', at: 0.38 },
-        { s: 'Sa', role: 'sa', at: 0.54 },
-        { s: 'kharaj', role: 'kharaj', at: 0.7 },
-      ];
-    }
-    return [
-      { s: tp.first, role: 'first', at: 0 },
-      { s: 'Sa', role: 'sa', at: 0.28 },
-      { s: 'Sa', role: 'sa', at: 0.48 },
-      { s: 'kharaj', role: 'kharaj', at: 0.68 },
-    ];
+    const list = [{ s: tp.first, role: 'first', detune: 0, phase: 0.0 }];
+    if (tp.strings === 5) list.push({ s: tp.second, role: 'first', detune: 1.5, phase: 0.31, level: 0.8 });
+    list.push({ s: 'Sa', role: 'sa', detune: -1.8, phase: 0.17 });
+    list.push({ s: 'Sa', role: 'sa', detune: 2.2, phase: 0.63 });
+    list.push({ s: 'kharaj', role: 'kharaj', detune: 0.6, phase: 0.42 });
+    return list;
+  }
+
+  tanpuraKey() {
+    const tp = this.tanpura;
+    return JSON.stringify([this.saHz(), this.tanpuraOctave, tp.first, tp.second, tp.strings]);
   }
 
   async startTanpura() {
@@ -363,14 +387,82 @@ export class RiyazEngine {
     const tp = this.tanpura;
     const now = this.ctx.currentTime;
     this.tanpuraFade.gain.cancelScheduledValues(now);
-    this.tanpuraFade.gain.setValueAtTime(1, now);
+    this.tanpuraFade.gain.setValueAtTime(this.tanpuraFade.gain.value, now);
+    this.tanpuraFade.gain.linearRampToValueAtTime(1, now + 0.05);
     if (tp.running) return;
     tp.running = true;
-    tp.step = 0;
-    tp.cycleStart = now + 0.05;
-    tp.nextTime = tp.cycleStart;
+    this.buildDrone(now + 0.05, 1.4);
     this.emit({ type: 'tanpura-start' });
-    this.schedule();
+  }
+
+  // (Re)build every string of the drone, fading the new strings in over
+  // `fade` seconds and the old ones out, so a change of Sa or string never
+  // cuts the sound.
+  buildDrone(when, fade = 0.35) {
+    const tp = this.tanpura;
+    const old = tp.streams;
+    tp.streams = [];
+    tp.key = this.tanpuraKey();
+    const saT = this.tanpuraSaHz();
+    for (const str of this.tanpuraStrings()) {
+      const semis = STRING_NOTES[str.s] ?? 0;
+      let file, ref;
+      if (str.s === 'kharaj') { file = TANPURA.files.sa; ref = TANPURA.saHz; }
+      else if (semis <= -4) { file = TANPURA.files.pa; ref = TANPURA.paHz; }
+      else { file = TANPURA.files.sa; ref = TANPURA.saHz; }
+      const entry = this.buffers.get(file);
+      if (!entry) continue;
+      const vol = this.streamVol(str.role, str.level);
+      const target = saT * Math.pow(2, semis / 12) * Math.pow(2, str.detune / 1200);
+      const st = this.startStream(entry, file, target / ref, vol, str.phase, when, fade);
+      st.role = str.role; st.level = str.level || 1;
+      tp.streams.push(st);
+    }
+    for (const st of old) this.stopStream(st, when, fade);
+  }
+
+  streamVol(role, level = 1) { return (this.tanpura.vol[role] ?? 0.8) * level * 0.38; }
+
+  startStream(entry, file, rate, vol, phase, when, fade) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = entry.buffer;
+    src.playbackRate.value = rate;
+    // Loop between two points one whole number of repeats apart: the sound
+    // there is identical, so the loop has no seam, whatever the decoder adds.
+    const body = TANPURA.body[file] / TANPURA.sampleRate;
+    src.loop = true;
+    src.loopStart = entry.offset + body;
+    src.loopEnd = entry.offset + body * 4;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + fade);
+    // A slow swell on each string, out of step with the others, gives the
+    // drone the gentle movement of a tanpura without any pluck.
+    const sw = ctx.createGain(); sw.gain.value = 1;
+    let lfo = null;
+    const lfoFactor = 0.85 + 0.3 * phase; // each string swells at its own pace
+    if (ctx.createOscillator) {
+      lfo = ctx.createOscillator();
+      lfo.frequency.value = 1 / (this.tanpura.cycle * lfoFactor);
+      const depth = ctx.createGain(); depth.gain.value = 0.14;
+      lfo.connect(depth); depth.connect(sw.gain);
+      lfo.start(when);
+    }
+    src.connect(sw); sw.connect(g); g.connect(this.tanpuraFade);
+    src.start(when, entry.offset + body * (1 + phase));
+    return { src, g, lfo, lfoFactor };
+  }
+
+  stopStream(st, when, fade) {
+    try {
+      st.g.gain.cancelScheduledValues(when);
+      st.g.gain.setValueAtTime(st.g.gain.value, when);
+      st.g.gain.linearRampToValueAtTime(0, when + fade);
+      st.src.stop(when + fade + 0.05);
+      if (st.lfo) st.lfo.stop(when + fade + 0.05);
+    } catch (e) {}
   }
 
   stopTanpura(fade = 1.6) {
@@ -382,7 +474,8 @@ export class RiyazEngine {
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
     g.linearRampToValueAtTime(0, now + fade);
-    for (const v of this.activeVoices) if (v.drum === 'tanpura') { try { v.src.stop(now + fade + 0.05); } catch (e) {} }
+    for (const st of tp.streams) { try { st.src.stop(now + fade + 0.05); if (st.lfo) st.lfo.stop(now + fade + 0.05); } catch (e) {} }
+    tp.streams = [];
     this.emit({ type: 'tanpura-stop' });
   }
 
@@ -393,8 +486,12 @@ export class RiyazEngine {
     const horizon = this.ctx.currentTime + (document.hidden ? LOOKAHEAD_HIDDEN : LOOKAHEAD_VISIBLE);
     let guard = 0;
     while (this.tabla.running && this.tabla.nextTime < horizon && guard++ < 256) this.scheduleCell();
-    guard = 0;
-    while (this.tanpura.running && this.tanpura.nextTime < horizon && guard++ < 64) this.schedulePluck();
+    // The drone follows any change of Sa or strings. A new Sa set while the
+    // tabla plays lands exactly on the tabla's sam.
+    if (this.tanpura.running && this.tanpura.key !== this.tanpuraKey()) {
+      const when = Math.max(this.ctx.currentTime + 0.02, this.pitchChangeAt || 0);
+      this.buildDrone(when, 0.3);
+    }
   }
 
   scheduleCell() {
@@ -417,6 +514,7 @@ export class RiyazEngine {
     if (atSam || this.applyAt === 'beat') {
       if (atSam && t.stopRequest === 'sam') { this.landAndStop(time); return; }
       const taalBefore = t.taalId;
+      if (this.pendingPitch) this.pitchChangeAt = time;
       if (this.applyPending(atSam)) {
         t.band = this.resolveBand(t.taalId, t.variant, t.bpm);
         t.av = this.getCompiled(t.taalId)[t.band];
@@ -438,7 +536,12 @@ export class RiyazEngine {
     if (cell.isSam) this.avartanLift = 1 + (this.rand() - 0.5) * 0.06; // each cycle a little different
     for (const s of cell.strokes) {
       const at = time + s.at * cellLen;
-      this.playBol(s.bol, at, this.velocity(t.av, cell, s, style), rate, style);
+      // Natural timing: a live player is a few milliseconds early or late,
+      // never off the beat; sam stays closest to the clock.
+      const h = Math.max(0, Math.min(1, this.humanize));
+      const spread = 0.0045 * h * (cell.isSam && s.at === 0 ? 0.35 : 1) * Math.min(1, cellLen / 0.25);
+      const jitter = Math.max(-0.012, Math.min(0.012, gauss(this.rand) * spread));
+      this.playBol(s.bol, Math.max(time, at + jitter), this.velocity(t.av, cell, s, style), rate, style);
       this.emit({ type: 'stroke', time: at, cellIndex: cell.index, part: s.part, bol: s.bol });
     }
 
@@ -525,41 +628,20 @@ export class RiyazEngine {
     }
   }
 
-  schedulePluck() {
-    const tp = this.tanpura;
-    const pattern = this.tanpuraPattern();
-    const step = pattern[tp.step % pattern.length];
-    const time = tp.nextTime;
-    const saT = this.tanpuraSaHz();
-    let semis = STRING_NOTES[step.s] ?? 0;
-    const target = saT * Math.pow(2, semis / 12);
-    // Strings at or below Pa use the Pa recording, the rest the Sa recording.
-    let file, ref;
-    if (step.s === 'kharaj') { file = TANPURA.files.sa; ref = TANPURA.saHz; }
-    else if (semis <= -4) { file = TANPURA.files.pa; ref = TANPURA.paHz; }
-    else { file = TANPURA.files.sa; ref = TANPURA.saHz; }
-    const entry = this.buffers.get(file);
-    const vol = tp.vol[step.role] ?? 0.8;
-    if (entry && vol > 0) {
-      const key = step.role + ':' + (tp.step % pattern.length);
-      const prev = tp.lastVoice.get(key);
-      if (prev) this.release(prev, time, 0.25);
-      const v = this.play({ entry, drum: 'tanpura' }, time, { drum: 'tanpura', gain: vol, rate: target / ref, dest: this.tanpuraFade });
-      tp.lastVoice.set(key, v);
-    }
-    this.emit({ type: 'pluck', time, string: step.s });
-    tp.step += 1;
-    if (tp.step % pattern.length === 0) tp.cycleStart += tp.cycle;
-    const nextStep = pattern[tp.step % pattern.length];
-    tp.nextTime = tp.cycleStart + nextStep.at * tp.cycle;
-  }
-
   // ---- Voices --------------------------------------------------------------
 
   play(take, time, { drum, gain = 1, vel = null, rate = 1, dest, closed = false }) {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = take.entry.buffer;
+    let startOffset = take.entry.offset;
+    if (vel != null && this.humanize > 0) {
+      // No two strokes quite alike: a few cents of pitch and a hair of the
+      // attack, the way a hand never lands exactly the same.
+      const h = Math.min(1, this.humanize);
+      rate *= Math.pow(2, (gauss(this.rand) * 4 * h) / 1200);
+      startOffset += this.rand() * 0.0012 * h;
+    }
     src.playbackRate.value = rate;
     const g = ctx.createGain();
     g.gain.value = gain;
@@ -578,7 +660,7 @@ export class RiyazEngine {
     g.connect(dest);
     const v = { src, g, drum, time, closed };
     if (drum === 'dayan' || drum === 'bayan' || drum === 'both') { this.damp(drum, time, closed); this.voices[drum] = v; }
-    src.start(Math.max(time, ctx.currentTime), take.entry.offset);
+    src.start(Math.max(time, ctx.currentTime), startOffset);
     this.activeVoices.add(v);
     src.onended = () => { this.activeVoices.delete(v); try { g.disconnect(); if (head !== g) head.disconnect(); } catch (e) {} };
     return v;
@@ -632,7 +714,7 @@ export class RiyazEngine {
       // Recorded dha/dhin carry both drums, so they follow the average.
       this.bothGain.gain.setTargetAtTime((this.levels.dayan + this.levels.bayan) / 2 * 1.08, this.ctx.currentTime, 0.02);
     }
-    const map = { master: this.master, tabla: this.tablaGain, dayan: this.dayanGain, bayan: this.bayanGain, tanpura: this.tanpuraGain };
+    const map = { master: this.master, tabla: this.tablaGain, dayan: this.dayanGain, bayan: this.bayanGain, tanpura: this.tanpuraGain, room: this.roomGain };
     const node = map[name];
     if (node) node.gain.setTargetAtTime(value, this.ctx.currentTime, 0.02);
   }
@@ -675,4 +757,36 @@ function mulberry32(a) {
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+}
+
+// Standard normal random number (Box-Muller) from a uniform generator.
+function gauss(rand) {
+  let u = 0, v = 0;
+  while (u === 0) u = rand();
+  v = rand();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// A small, warm room: a few early reflections and a short dark tail.
+function roomImpulse(ctx) {
+  const sr = ctx.sampleRate || 44100;
+  const len = Math.floor(sr * 1.1);
+  const buf = ctx.createBuffer(2, len, sr);
+  const rand = mulberry32(432);
+  const taps = [0.011, 0.017, 0.023, 0.031, 0.043, 0.057];
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const n = rand() * 2 - 1;
+      lp += (n - lp) * 0.22;                      // darken the tail
+      d[i] = lp * Math.exp(-t / 0.16) * (t > 0.008 ? 1 : 0) * 0.6;
+    }
+    for (const [k, tp] of taps.entries()) {
+      const i = Math.floor((tp + ch * 0.0017 * (k % 2 ? 1 : -1)) * sr);
+      if (i < len) d[i] += (0.5 - k * 0.06) * (ch ? 0.9 : 1);
+    }
+  }
+  return buf;
 }

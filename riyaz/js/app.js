@@ -63,9 +63,9 @@ function defaults() {
   return {
     saMidi: 49, cents: 0, a4: 440,
     taalId: 'teentaal', variant: 'auto', bpmByTaal: {},
-    applyAt: 'sam', stopMode: 'sam', countIn: false, feel: 0.8, wakeLock: false, autoStop: 0, surTabla: false,
+    applyAt: 'sam', stopMode: 'sam', countIn: false, feel: 0.8, humanize: 0.5, wakeLock: false, autoStop: 0, surTabla: false,
     tanpura: { first: 'Pa', strings: 4, second: 'Ni', cycle: 5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
-    mix: { master: 0.9, tabla: 0.9, dayan: 1, bayan: 0.85, tanpura: 0.6, panTabla: 0, panTanpura: 0 },
+    mix: { master: 0.9, tabla: 0.9, dayan: 1, bayan: 0.85, tanpura: 0.6, panTabla: 0, panTanpura: 0, room: 0.35 },
     favorites: ['teentaal', 'ektaal', 'jhaptaal', 'rupak', 'keherwa'],
     theme: 'dark',
   };
@@ -87,6 +87,7 @@ function applySettingsToEngine() {
   engine.pitch = { saMidi: S.saMidi, cents: S.cents, a4: S.a4 };
   engine.surTabla = S.surTabla;
   engine.feel = S.feel;
+  engine.humanize = S.humanize;
   engine.tanpuraOctave = S.tanpura.octave;
   engine.applyAt = S.applyAt;
   engine.setTaal(S.taalId, bpmFor(S.taalId));
@@ -100,7 +101,7 @@ function applyMix() {
   const m = S.mix;
   engine.setLevel('master', m.master); engine.setLevel('tabla', m.tabla);
   engine.setLevel('dayan', m.dayan); engine.setLevel('bayan', m.bayan);
-  engine.setLevel('tanpura', m.tanpura);
+  engine.setLevel('tanpura', m.tanpura); engine.setLevel('room', m.room);
   engine.setPan('tabla', m.panTabla); engine.setPan('tanpura', m.panTanpura);
 }
 
@@ -281,6 +282,7 @@ function renderInstruments() {
   $('dayan-vol').value = S.mix.dayan; $('bayan-vol').value = S.mix.bayan;
   $('sur-tabla').checked = S.surTabla;
   $('feel').value = S.feel;
+  $('humanize').value = S.humanize;
   renderPlayState();
 }
 
@@ -309,7 +311,7 @@ function renderPractice() {
 function renderMixer() {
   const m = S.mix;
   $('mix-master').value = m.master; $('mix-tabla').value = m.tabla; $('mix-tanpura').value = m.tanpura;
-  $('pan-tabla').value = m.panTabla; $('pan-tanpura').value = m.panTanpura;
+  $('pan-tabla').value = m.panTabla; $('pan-tanpura').value = m.panTanpura; $('mix-room').value = m.room;
 }
 
 function renderRaags() {
@@ -453,8 +455,8 @@ function onPlayPress() {
 function loadPreset(p) {
   const s = p.settings;
   if (data.byId.has(s.taalId)) { S.taalId = s.taalId; S.bpmByTaal[s.taalId] = s.bpm; }
-  Object.assign(S, { saMidi: s.saMidi, cents: s.cents, a4: s.a4, variant: s.variant || 'auto', surTabla: !!s.surTabla, feel: typeof s.feel === 'number' ? s.feel : S.feel });
-  engine.feel = S.feel;
+  Object.assign(S, { saMidi: s.saMidi, cents: s.cents, a4: s.a4, variant: s.variant || 'auto', surTabla: !!s.surTabla, feel: typeof s.feel === 'number' ? s.feel : S.feel, humanize: typeof s.humanize === 'number' ? s.humanize : S.humanize });
+  engine.feel = S.feel; engine.humanize = S.humanize;
   S.tanpura = { ...S.tanpura, ...s.tanpura, vol: { ...S.tanpura.vol, ...(s.tanpura && s.tanpura.vol) } };
   S.mix = { ...S.mix, ...s.mix };
   save();
@@ -473,7 +475,7 @@ function loadPreset(p) {
 function currentPresetSettings() {
   return {
     saMidi: S.saMidi, cents: S.cents, a4: S.a4, taalId: S.taalId, variant: S.variant, bpm: bpmFor(S.taalId),
-    surTabla: S.surTabla, feel: S.feel, tanpura: JSON.parse(JSON.stringify(S.tanpura)), mix: { ...S.mix },
+    surTabla: S.surTabla, feel: S.feel, humanize: S.humanize, tanpura: JSON.parse(JSON.stringify(S.tanpura)), mix: { ...S.mix },
   };
 }
 
@@ -663,7 +665,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------------------
 // Offline
 
-const CACHE = 'riyaz-v2';
+const CACHE = 'riyaz-v3';
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { $('offline-status').textContent = 'This browser cannot save Riyaz for offline use.'; return; }
   try {
@@ -754,6 +756,7 @@ function bindControls() {
   $('bayan-vol').addEventListener('input', e => { S.mix.bayan = Number(e.target.value); save(); engine.setLevel('bayan', S.mix.bayan); });
   $('sur-tabla').addEventListener('change', e => { S.surTabla = e.target.checked; save(); engine.surTabla = S.surTabla; });
   $('feel').addEventListener('input', e => { S.feel = Number(e.target.value); save(); engine.feel = S.feel; });
+  $('humanize').addEventListener('input', e => { S.humanize = Number(e.target.value); save(); engine.humanize = S.humanize; });
 
   // Tanpura
   segHandler('first-string', v => { S.tanpura.first = v; engine.configureTanpura({ first: v }); });
@@ -816,7 +819,7 @@ function bindControls() {
   });
 
   // Mixer
-  for (const [id, key, kind] of [['mix-master', 'master', 'level'], ['mix-tabla', 'tabla', 'level'], ['mix-tanpura', 'tanpura', 'level'], ['pan-tabla', 'panTabla', 'pan'], ['pan-tanpura', 'panTanpura', 'pan']]) {
+  for (const [id, key, kind] of [['mix-master', 'master', 'level'], ['mix-tabla', 'tabla', 'level'], ['mix-tanpura', 'tanpura', 'level'], ['mix-room', 'room', 'level'], ['pan-tabla', 'panTabla', 'pan'], ['pan-tanpura', 'panTanpura', 'pan']]) {
     $(id).addEventListener('input', e => {
       S.mix[key] = Number(e.target.value); save();
       if (kind === 'level') engine.setLevel(key, S.mix[key]);
