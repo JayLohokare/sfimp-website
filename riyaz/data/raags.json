@@ -1,0 +1,25 @@
+{
+  "_about": "Raag presets. A preset sets the tanpura's first string and a suggested taal only; it never changes the user's Sa, tempo or mix. First string choices: Pa for raags with Pa, Ma for raags without Pa that use shuddha Ma, Ni for raags without Pa that use tivra Ma. These are the usual choices; teachers differ, so treat them as a starting point.",
+  "raags": [
+    { "id": "yaman", "name": "Yaman", "thaat": "Kalyan", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "bhairav", "name": "Bhairav", "thaat": "Bhairav", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "bhupali", "name": "Bhupali", "thaat": "Kalyan", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "bageshri", "name": "Bageshri", "thaat": "Kafi", "tanpuraFirstString": "Ma", "defaultTaal": "ektaal" },
+    { "id": "malkauns", "name": "Malkauns", "thaat": "Bhairavi", "tanpuraFirstString": "Ma", "defaultTaal": "teentaal" },
+    { "id": "chandrakauns", "name": "Chandrakauns", "thaat": "Bhairavi", "tanpuraFirstString": "Ma", "defaultTaal": "teentaal" },
+    { "id": "lalit", "name": "Lalit", "thaat": "Marwa", "tanpuraFirstString": "Ma", "defaultTaal": "teentaal" },
+    { "id": "marwa", "name": "Marwa", "thaat": "Marwa", "tanpuraFirstString": "Ni", "defaultTaal": "teentaal" },
+    { "id": "puriya", "name": "Puriya", "thaat": "Marwa", "tanpuraFirstString": "Ni", "defaultTaal": "ektaal" },
+    { "id": "sohini", "name": "Sohini", "thaat": "Marwa", "tanpuraFirstString": "Ni", "defaultTaal": "teentaal" },
+    { "id": "hindol", "name": "Hindol", "thaat": "Kalyan", "tanpuraFirstString": "Ni", "defaultTaal": "teentaal" },
+    { "id": "hamsadhwani", "name": "Hamsadhwani", "thaat": "Bilawal", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "kirwani", "name": "Kirwani", "thaat": "Kirwani", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "bhimpalasi", "name": "Bhimpalasi", "thaat": "Kafi", "tanpuraFirstString": "Pa", "defaultTaal": "ektaal" },
+    { "id": "desh", "name": "Desh", "thaat": "Khamaj", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "kafi", "name": "Kafi", "thaat": "Kafi", "tanpuraFirstString": "Pa", "defaultTaal": "keherwa" },
+    { "id": "darbari", "name": "Darbari Kanada", "thaat": "Asavari", "tanpuraFirstString": "Pa", "defaultTaal": "jhoomra" },
+    { "id": "bhairavi", "name": "Bhairavi", "thaat": "Bhairavi", "tanpuraFirstString": "Pa", "defaultTaal": "keherwa" },
+    { "id": "durga", "name": "Durga", "thaat": "Bilawal", "tanpuraFirstString": "Pa", "defaultTaal": "teentaal" },
+    { "id": "khamaj", "name": "Khamaj", "thaat": "Khamaj", "tanpuraFirstString": "Pa", "defaultTaal": "dadra" }
+  ]
+}

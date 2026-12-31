@@ -1,0 +1,112 @@
+// Riyaz service worker: saves the app and every sound on first load, so it
+// opens and plays with no connection. Bump VERSION whenever any file below
+// changes, so phones pick up the new copy.
+
+const VERSION = 'riyaz-v1';
+
+const SHELL = [
+  './',
+  'index.html',
+  'riyaz.css?v=1',
+  'js/app.js?v=1',
+  'js/engine.js',
+  'js/theka.js',
+  'js/store.js',
+  'data/taals.json',
+  'data/bols.json',
+  'data/raags.json',
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'samples/CREDITS.txt',
+  '../home2.css?v=20261215a',
+  '../logo.png',
+];
+
+const SAMPLES = [
+  'tabla/na.mp3', 'tabla/na-open.mp3',
+  'tabla/tun.mp3', 'tabla/tun_2.mp3', 'tabla/tun_3.mp3',
+  'tabla/te.mp3', 'tabla/te_2.mp3', 'tabla/re.mp3',
+  'tabla/ke.mp3', 'tabla/ke_2.mp3', 'tabla/ke_3.mp3',
+  'tabla/ghe.mp3', 'tabla/ghe_4.mp3', 'tabla/ghe_5.mp3', 'tabla/ghe_6.mp3', 'tabla/ghe_7.mp3',
+  'tanpura/csharp.mp3', 'tanpura/gsharp.mp3',
+].map(f => 'samples/' + f);
+
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll([...SHELL, ...SAMPLES]);
+    // Fonts are a nice-to-have offline; do not fail the install over them.
+    try {
+      const css = await fetch('https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap');
+      if (css.ok) await cache.put('https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap', css);
+    } catch (e) {}
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('riyaz-') && key !== VERSION) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // The page itself: try the network for a fresh copy, fall back to the saved one.
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const res = await fetchWithTimeout(req, 3500);
+        if (res.ok) { const c = await caches.open(VERSION); c.put('index.html', res.clone()); }
+        return res;
+      } catch (e) {
+        const c = await caches.open(VERSION);
+        return (await c.match('index.html')) || (await c.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Google Fonts: serve the saved copy, refresh it in the background.
+  if (FONT_HOSTS.includes(url.hostname)) {
+    event.respondWith((async () => {
+      const c = await caches.open(VERSION);
+      const hit = await c.match(req);
+      const net = fetch(req).then(res => { if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }).catch(() => null);
+      return hit || (await net) || Response.error();
+    })());
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
+
+  // Everything else from the site: saved copy first, then the network.
+  event.respondWith((async () => {
+    const c = await caches.open(VERSION);
+    const hit = (await c.match(req)) || (await c.match(req, { ignoreSearch: true }));
+    if (hit) return hit;
+    try {
+      const res = await fetch(req);
+      if (res.ok && url.pathname.includes('/riyaz/')) c.put(req, res.clone());
+      return res;
+    } catch (e) {
+      return Response.error();
+    }
+  })());
+});
+
+function fetchWithTimeout(req, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(req).then(r => { clearTimeout(t); resolve(r); }, e => { clearTimeout(t); reject(e); });
+  });
+}

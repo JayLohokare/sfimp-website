@@ -1,0 +1,46 @@
+Riyaz - sound credits and licences
+==================================
+
+All recordings used by Riyaz are released under Creative Commons 0 (CC0 1.0,
+public domain dedication). Credit is given here as a courtesy.
+
+Tabla strokes (samples/tabla/)
+------------------------------
+Source: Freesound pack "tabla bols" (pack 8162) by mmiron
+        https://freesound.org/people/mmiron/packs/8162/
+Licence: Creative Commons 0 (checked on the Freesound pages of sounds 130421
+         "na" and 130406 "ghe" on Dec 31, 2026)
+Copied from the Freesound previews kept in the public GitHub repository
+nakatadaiki1012-design/tabla-simulator (public/samples/freesound), whose README
+gives the same source and licence. Freesound sound ids: na 130421,
+na-open 130422, tun 130416, tun_2 130419, tun_3 130420, te 130429,
+te_2 130418, re 130427, ke 130413, ke_2 130424, ke_3 130423, ghe 130406,
+ghe_4 130411, ghe_5 130410, ghe_6 130409, ghe_7 130408.
+Processing: mono 44.1 kHz, leading silence trimmed, peak-normalised to -1 dBFS,
+short fade at the end, MP3 160 kbps.
+Measured pitch: the dayan rings at about C#4 (278.6 Hz).
+
+Tanpura plucks (samples/tanpura/)
+---------------------------------
+Source: Freesound user luckylittleraven, pack "Tanpura C Sharp"
+        https://freesound.org/people/luckylittleraven/
+        The uploader notes the instrument is a Swar Sangam, not a
+        traditional tanpura.
+Licence: Creative Commons 0 (checked on the Freesound pages of sounds 416605
+         "Tanpura note C sharp" and 416598 "Tanpura note G sharp" on
+         Dec 31, 2026)
+Copied from the CC0 sample pack "tanpura-swarmandal-cc0-v1" released in the
+public GitHub repository soumyadeepsarkar-2004/Yushala, which credits these
+Freesound ids. That pack shortened the plucks (originals are 6-7 s).
+Files: gsharp.mp3 = 416598 (mandra Pa, G#2, 103.8 Hz, 3.9 s),
+       csharp.mp3 = 416605 (Sa, C#3, 138.5 Hz, 2.7 s).
+Processing: mono 44.1 kHz, 40 Hz high-pass, leading silence trimmed,
+peak-normalised to -1 dBFS, 0.6 s fade at the end, MP3 160 kbps.
+
+Theka sources
+-------------
+Madhya thekas were checked bol by bol against:
+- Raga Junglism, Hindustani Tala Index, https://ragajunglism.org/ragas/talas
+- R. Gangolli, Music 428 theka sheet, University of Washington,
+  https://sites.math.washington.edu/~gangolli/Music428Thekas.html
+Where the two differ, data/taals.json says which one was used.

@@ -1,0 +1,66 @@
+{
+  "_about": "Bol-to-sample table for Riyaz. Data only: remapping a bol needs no code change. 'dayan' and 'bayan' name sample groups below; a group lists equivalent recorded takes that the engine rotates through. 'compounds' split a written token into strokes that share its time slot equally.",
+  "reference": {
+    "dayanSaHz": 278.6,
+    "dayanNote": "The dayan in these recordings rings at about C#4 (partials at 557, 838 and 1137 Hz, which are 2x, 3x and 4x of 278.6 Hz). Dayan strokes are rate-shifted so this lands on the chosen Sa. Bayan strokes are not shifted."
+  },
+  "groups": {
+    "na":      { "drum": "dayan", "files": ["tabla/na.mp3"] },
+    "tin":     { "drum": "dayan", "files": ["tabla/na-open.mp3"] },
+    "tun":     { "drum": "dayan", "files": ["tabla/tun.mp3", "tabla/tun_2.mp3", "tabla/tun_3.mp3"] },
+    "te":      { "drum": "dayan", "files": ["tabla/te.mp3", "tabla/te_2.mp3"] },
+    "re":      { "drum": "dayan", "files": ["tabla/re.mp3"] },
+    "ke":      { "drum": "bayan", "files": ["tabla/ke.mp3", "tabla/ke_2.mp3", "tabla/ke_3.mp3"] },
+    "ge":      { "drum": "bayan", "files": ["tabla/ghe.mp3", "tabla/ghe_4.mp3"] },
+    "geOpen":  { "drum": "bayan", "files": ["tabla/ghe_5.mp3", "tabla/ghe_6.mp3"] },
+    "geBend":  { "drum": "bayan", "files": ["tabla/ghe_7.mp3"] }
+  },
+  "bols": {
+    "dha":  { "dayan": "na",  "bayan": "ge" },
+    "dhin": { "dayan": "tin", "bayan": "ge" },
+    "dhi":  { "dayan": "tin", "bayan": "ge" },
+    "dhe":  { "dayan": "te",  "bayan": "ge" },
+    "dhet": { "dayan": "te",  "bayan": "ge" },
+    "na":   { "dayan": "na" },
+    "ta":   { "dayan": "na" },
+    "ne":   { "dayan": "na" },
+    "tin":  { "dayan": "tin" },
+    "di":   { "dayan": "tin" },
+    "din":  { "dayan": "tin", "bayan": "ge" },
+    "tun":  { "dayan": "tun" },
+    "tu":   { "dayan": "tun" },
+    "ti":   { "dayan": "te" },
+    "te":   { "dayan": "te" },
+    "tit":  { "dayan": "te" },
+    "ra":   { "dayan": "re" },
+    "re":   { "dayan": "re" },
+    "ke":   { "bayan": "ke" },
+    "ka":   { "bayan": "ke" },
+    "ki":   { "bayan": "ke" },
+    "kat":  { "bayan": "ke" },
+    "kit":  { "bayan": "ke" },
+    "ge":   { "bayan": "ge" },
+    "ga":   { "bayan": "ge" },
+    "gi":   { "bayan": "ge" },
+    "ghe":  { "bayan": "ge" },
+    "ge~":  { "bayan": "geBend" }
+  },
+  "compounds": {
+    "dhage":    ["dha", "ge"],
+    "tirakita": ["ti", "ra", "ki", "ta"],
+    "trkt":     ["ti", "ra", "ki", "ta"],
+    "tira":     ["ti", "ra"],
+    "kita":     ["ki", "ta"],
+    "tita":     ["ti", "ta"],
+    "kata":     ["ka", "ta"],
+    "gadi":     ["ga", "di"],
+    "gena":     ["ge", "na"],
+    "tete":     ["te", "te"]
+  },
+  "variantStyles": {
+    "_about": "How a theka variant colours the same bols. 'bayanGroup' swaps the ge sound; 'gain' scales every stroke; 'accent' is the extra level on sam.",
+    "vilambit": { "bayanGroup": "geOpen", "gain": 1.0, "accent": 1.12 },
+    "madhya":   { "bayanGroup": "ge",     "gain": 0.95, "accent": 1.1 },
+    "drut":     { "bayanGroup": "ge",     "gain": 0.8, "accent": 1.15 }
+  }
+}
