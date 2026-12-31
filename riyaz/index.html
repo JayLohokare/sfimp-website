@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../home2.css?v=20261215a">
-    <link rel="stylesheet" href="riyaz.css?v=6">
+    <link rel="stylesheet" href="riyaz.css?v=7">
 </head>
 <body class="rz-dark">
     <!-- Navigation (App Bar + Responsive Drawer) -->
@@ -157,8 +157,8 @@
                         <option value="Ni">Ni</option><option value="ni">komal Ni</option><option value="Pa">Pa</option><option value="Ma">Ma</option><option value="Ma#">tivra Ma</option><option value="Sa">Sa</option>
                     </select></label>
                 </div>
-                <div class="rz-row"><label for="tan-speed">Movement</label><span class="rz-muted">Still</span><input type="range" id="tan-speed" min="0" max="1" step="0.05" value="0.5"><span class="rz-muted">Breathing</span></div>
-                <p class="rz-muted">A steady drone with no plucks. Its strings swell in turn once per cycle, timed from the BPM and the taal, so the drone follows the tabla's speed and lines up with sam. <span id="tan-speed-out"></span></p>
+                <div class="rz-row"><label for="tan-speed">String turns</label><span class="rz-muted">Steady</span><input type="range" id="tan-speed" min="0" max="1" step="0.05" value="0.5"><span class="rz-muted">Clear</span></div>
+                <p class="rz-muted">No plucks: each string sounds in turn once per cycle (first string, the two Sa strings, then low Sa), rising softly and fading back. The cycle is timed from the BPM and the taal, so it follows the tabla and lines up with sam. <span id="tan-speed-out"></span></p>
                 <div class="rz-row"><label for="tan-first">First string</label><input type="range" id="tan-first" min="0" max="1.2" step="0.01" value="0.9"></div>
                 <div class="rz-row"><label for="tan-sa">Sa strings</label><input type="range" id="tan-sa" min="0" max="1.2" step="0.01" value="0.8"></div>
                 <div class="rz-row"><label for="tan-kharaj">Low Sa (kharaj)</label><input type="range" id="tan-kharaj" min="0" max="1.2" step="0.01" value="0.6"></div>
@@ -338,6 +338,6 @@
         window.addEventListener('load', () => setTimeout(() => { try { sessionStorage.removeItem(KEY); } catch (e) {} }, 15000));
     })();
     </script>
-    <script type="module" src="js/app.js?v=6" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
+    <script type="module" src="js/app.js?v=7" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
 </body>
 </html>

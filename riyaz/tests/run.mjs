@@ -256,6 +256,26 @@ ok(played.filter(p => p.file === 'tanpura/drone_pa.mp3').length === 1, 'changing
   const fast = events.filter(e => e.type === 'swell').slice(-2);
   ok(fast.length === 2 && Math.abs(fast[0].dur - 4) < 1e-9 && Math.abs(fast[1].time - fast[0].time - 4) < 1e-9, 'at 240 BPM the drone cycle is 16 matras (4 s)');
   ok(eng.tanpuraCycleMatras('rupak', 100) === 7 && eng.tanpuraCycleMatras('jhaptaal', 110) === 10, 'cycle lengths for Rupak and Jhaptaal');
+  // Every string takes its own turn: first string on the cycle's start, then
+  // the two Sa strings, then low Sa, each rising to full level and fading
+  // well back (not one steady note).
+  {
+    const rec = [];
+    eng.tanpura.streams.forEach((st, i) => { st.sw.gain.setTargetAtTime = (v, t, tau) => rec.push({ i, v, t, tau }); });
+    eng.configureTanpura({ movement: 0.5 });
+    const T0 = eng.ctx.currentTime + 1;
+    eng.swellCycle(T0, 4);
+    const peaks = eng.tanpura.streams.map((_, i) => rec.find(r => r.i === i && r.v === 1));
+    ok(peaks.every(Boolean), 'every tanpura string has its turn in the cycle');
+    const order = peaks.map(p => p.t);
+    ok(order.every((t, k) => k === 0 || t > order[k - 1] + 0.5), 'strings take turns in order, spaced apart: ' + order.map(t => (t - T0).toFixed(2)).join(', '));
+    ok(Math.abs(order[0] - T0) < 0.05, 'first string speaks on the cycle start (sam)');
+    ok(eng.tanpuraFloor() < 0.4, 'by default each string fades at least 8 dB between turns');
+    ok(peaks.every(p => p.tau > 0.02), 'each turn rises softly, with no pluck');
+    eng.configureTanpura({ movement: 0 });
+    ok(eng.tanpuraFloor() === 1, 'Steady keeps every string at full level');
+    eng.configureTanpura({ movement: 0.5 });
+  }
   eng.stopTabla('now');
   eng.stopTanpura();
 }

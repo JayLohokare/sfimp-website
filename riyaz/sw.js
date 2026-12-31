@@ -3,19 +3,19 @@
 // together whenever any file changes (tests/run.mjs checks they match), so a
 // phone always swaps the whole set at once.
 
-const VERSION = 'riyaz-v6';
+const VERSION = 'riyaz-v7';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=6',
-  'js/app.js?v=6',
-  'js/engine.js?v=6',
-  'js/theka.js?v=6',
-  'js/store.js?v=6',
-  'data/taals.json?v=6',
-  'data/bols.json?v=6',
-  'data/raags.json?v=6',
+  'riyaz.css?v=7',
+  'js/app.js?v=7',
+  'js/engine.js?v=7',
+  'js/theka.js?v=7',
+  'js/store.js?v=7',
+  'data/taals.json?v=7',
+  'data/bols.json?v=7',
+  'data/raags.json?v=7',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
