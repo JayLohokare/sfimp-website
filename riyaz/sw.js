@@ -3,19 +3,19 @@
 // together whenever any file changes (tests/run.mjs checks they match), so a
 // phone always swaps the whole set at once.
 
-const VERSION = 'riyaz-v5';
+const VERSION = 'riyaz-v6';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=5',
-  'js/app.js?v=5',
-  'js/engine.js?v=5',
-  'js/theka.js?v=5',
-  'js/store.js?v=5',
-  'data/taals.json?v=5',
-  'data/bols.json?v=5',
-  'data/raags.json?v=5',
+  'riyaz.css?v=6',
+  'js/app.js?v=6',
+  'js/engine.js?v=6',
+  'js/theka.js?v=6',
+  'js/store.js?v=6',
+  'data/taals.json?v=6',
+  'data/bols.json?v=6',
+  'data/raags.json?v=6',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -86,9 +86,19 @@ self.addEventListener('fetch', (event) => {
 
   // The page itself: try the network for a fresh copy, fall back to the saved one.
   if (req.mode === 'navigate') {
+    // Only the app page itself is saved as the page. Any other page opened
+    // here (like the credits file) is served from its own saved copy.
+    if (!/\/riyaz\/(index\.html)?$/.test(url.pathname)) {
+      event.respondWith((async () => {
+        const c = await caches.open(VERSION);
+        return (await c.match(req)) || fetch(req);
+      })());
+      return;
+    }
     event.respondWith((async () => {
       try {
-        const res = await fetchWithTimeout(req, 3500);
+        // no-cache: ask the server every time, so the page is never an old copy.
+        const res = await fetchWithTimeout(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 3500);
         if (res.ok) { const c = await caches.open(VERSION); c.put('index.html', res.clone()); }
         return res;
       } catch (e) {

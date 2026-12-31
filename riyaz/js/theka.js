@@ -3,7 +3,7 @@
 // Pure functions, no audio, so tests can run them in Node.
 
 // Every Riyaz file carries the same build number; app.js checks they match.
-export const BUILD = 5;
+export const BUILD = 6;
 
 export const BANDS = ['vilambit', 'madhya', 'drut'];
 

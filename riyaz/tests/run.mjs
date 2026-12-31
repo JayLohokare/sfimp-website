@@ -81,6 +81,7 @@ for (const m of shellBlock.matchAll(/^\s+'([^']+)',$/gm)) {
   ok(nums.size === 1, 'build numbers differ: ' + [...builds].map(([k, v]) => `${k}=${v}`).join(', '));
   ok(!sw.includes('ignoreSearch'), 'sw.js must not serve a file saved under another ?v= number');
   ok(/cache: 'reload'/.test(sw), 'sw.js install must skip the HTTP cache');
+  ok(/\(index\\\.html\)\?\$/.test(sw), 'sw.js saves only the app page as the page');
   ok(/riyazRecover/.test(html) && /controllerchange/.test(html), 'index.html has the reload and recover guard');
 }
 
