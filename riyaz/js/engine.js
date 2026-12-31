@@ -2,10 +2,10 @@
 // AudioContext.currentTime by a lookahead scheduler (25 ms tick). Timing never
 // comes from timer counts, so the cycle does not drift.
 
-import { compileTaal, bandForTempo } from './theka.js?v=5';
+import { compileTaal, bandForTempo } from './theka.js?v=6';
 
 // Every Riyaz file carries the same build number; app.js checks they match.
-export const BUILD = 5;
+export const BUILD = 6;
 
 const TICK_MS = 25;
 const LOOKAHEAD_VISIBLE = 0.12;  // seconds scheduled ahead while on screen
