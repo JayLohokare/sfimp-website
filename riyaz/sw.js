@@ -2,13 +2,13 @@
 // opens and plays with no connection. Bump VERSION whenever any file below
 // changes, so phones pick up the new copy.
 
-const VERSION = 'riyaz-v2';
+const VERSION = 'riyaz-v3';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=2',
-  'js/app.js?v=2',
+  'riyaz.css?v=3',
+  'js/app.js?v=3',
   'js/engine.js',
   'js/theka.js',
   'js/store.js',
@@ -49,7 +49,7 @@ const SAMPLES = [
   'tabla/geopen_1.mp3',
   'tabla/geopen_2.mp3',
   'tabla/gebend_1.mp3',
-  'tanpura/csharp.mp3', 'tanpura/gsharp.mp3',
+  'tanpura/drone_sa.mp3', 'tanpura/drone_pa.mp3',
 ].map(f => 'samples/' + f);
 
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];

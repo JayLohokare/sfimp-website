@@ -33,8 +33,8 @@ loudness of each stroke's first 100 ms (short closed strokes gently
 soft-limited so they are not lost), 2 ms fade-in and a short fade-out,
 MP3 192 kbps. The measured pitch of every take is in data/bols.json.
 
-Tanpura plucks (samples/tanpura/)
----------------------------------
+Tanpura drone (samples/tanpura/)
+--------------------------------
 Source: Freesound user luckylittleraven, pack "Tanpura C Sharp"
         https://freesound.org/people/luckylittleraven/
         The uploader notes the instrument is a Swar Sangam, not a
@@ -44,11 +44,13 @@ Licence: Creative Commons 0 (checked on the Freesound pages of sounds 416605
          Dec 31, 2026)
 Copied from the CC0 sample pack "tanpura-swarmandal-cc0-v1" released in the
 public GitHub repository soumyadeepsarkar-2004/Yushala, which credits these
-Freesound ids. That pack shortened the plucks (originals are 6-7 s).
-Files: gsharp.mp3 = 416598 (mandra Pa, G#2, 103.8 Hz, 3.9 s),
-       csharp.mp3 = 416605 (Sa, C#3, 138.5 Hz, 2.7 s).
-Processing: mono 44.1 kHz, 40 Hz high-pass, leading silence trimmed,
-peak-normalised to -1 dBFS, 0.6 s fade at the end, MP3 160 kbps.
+Freesound ids.
+Files: drone_sa.mp3 is made from 416605 (Sa, C#3, 138.5 Hz) and
+       drone_pa.mp3 from 416598 (mandra Pa, G#2, 103.8 Hz).
+Processing: the pluck attack is removed; the ringing part of each pluck,
+with its decay evened out, is looped with a long equal-power crossfade so it
+sustains as a steady drone (Sa loop 58183 samples, Pa loop 118751 samples at
+44.1 kHz, repeated in each file). -16 dBFS RMS, MP3 192 kbps.
 
 Theka sources
 -------------

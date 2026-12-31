@@ -45,7 +45,7 @@ ok(raags.find(r => r.id === 'malkauns').tanpuraFirstString === 'Ma', 'Malkauns d
 
 // ---- 2. service worker list
 const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-const allFiles = new Set(Object.values(bols.groups).flatMap(g => g.files.map(fileOf)).concat(['tanpura/csharp.mp3', 'tanpura/gsharp.mp3']));
+const allFiles = new Set(Object.values(bols.groups).flatMap(g => g.files.map(fileOf)).concat(['tanpura/drone_sa.mp3', 'tanpura/drone_pa.mp3']));
 for (const f of allFiles) ok(sw.includes(`'${f}'`), `sw.js does not save ${f}`);
 for (const m of sw.matchAll(/'((?:tabla|tanpura)\/[^']+)'/g)) ok(existsSync(join(root, 'samples', m[1])), `sw.js lists missing ${m[1]}`);
 const shellBlock = sw.slice(sw.indexOf('const SHELL'), sw.indexOf('];', sw.indexOf('const SHELL')));
@@ -67,6 +67,9 @@ class FakeCtx {
     const ctx = this;
     return { buffer: null, playbackRate: new FakeParam(1), connect(n) { this.out = n; }, start(t, off) { played.push({ t, rate: this.playbackRate.value, file: this.buffer.file, node: this.out }); }, stop() {}, set onended(f) {} };
   }
+  createOscillator() { return { frequency: new FakeParam(1), connect() {}, start() {}, stop() {} }; }
+  createConvolver() { return new FakeNode(); }
+  createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
   createBiquadFilter() { const n = new FakeNode(); n.frequency = new FakeParam(1000); n.Q = new FakeParam(1); n.type = 'lowpass'; return n; }
   resume() { return Promise.resolve(); }
 }
@@ -82,6 +85,7 @@ for (const f of allFiles) eng.buffers.set(f, { buffer: { file: f }, offset: 0 })
 eng.loadFile = async (f) => eng.buffers.get(f);
 const events = [];
 eng.on(e => events.push(e));
+eng.humanize = 0; // exact timing for the clock checks; natural timing is checked below
 const run = (secs) => { const end = eng.ctx.currentTime + secs; while (eng.ctx.currentTime < end) { eng.ctx.currentTime += 0.025; eng.schedule(); } };
 
 // 30 minutes of Teentaal at 120 BPM.
@@ -176,20 +180,55 @@ ok(counts.length === 10, `count-in is one Jhaptaal avartan (${counts.length})`);
 ok(firstCell && firstCell.cellIndex === 4 && firstCell.time > counts[counts.length - 1].time, 'theka starts from the chosen matra after the count-in');
 eng.stopTabla('now');
 
-// Tanpura: first string follows the setting; Ma for Malkauns.
+// Tanpura drone: continuous strings, no plucks, Ma first string for Malkauns.
 played.length = 0;
 eng.configureTanpura({ first: 'Ma', strings: 4, cycle: 5 });
 await eng.startTanpura();
-run(11);
-const plucks = events.filter(e => e.type === 'pluck');
-ok(plucks.length >= 8, `tanpura plucks in 11 s: ${plucks.length}`);
-ok(plucks.filter(p => p.string === 'Ma').length >= 2, 'tanpura plays the Ma string');
-ok(!plucks.some(p => p.string === 'Pa'), 'no Pa string when first string is Ma');
-const ma = played.find(p => p.file === 'tanpura/gsharp.mp3');
+run(3);
+const drone = played.filter(p => p.file.startsWith('tanpura/'));
+ok(drone.length === 4, `drone starts 4 string loops (${drone.length})`);
+ok(eng.tanpura.streams.every(st => st.src.loop && st.src.loopEnd > st.src.loopStart), 'drone strings loop');
 const saT = 440 * 2 ** ((51 - 69) / 12); // D#3
-const maHz = saT * 2 ** (-7 / 12);
-ok(ma && Math.abs(ma.rate - maHz / 103.76) < 1e-6, 'Ma string pitch');
+const ma = drone.find(p => p.file === 'tanpura/drone_pa.mp3');
+ok(ma && Math.abs(ma.rate - saT * 2 ** (-7 / 12) / 103.76) < 1e-6, 'Ma string pitch');
+const body = 58183 / 44100;
+const s0 = eng.tanpura.streams[1].src;
+ok(Math.abs(s0.loopEnd - s0.loopStart - 3 * body) < 1e-9, 'loop spans whole repeats');
+played.length = 0;
+run(10);
+ok(played.filter(p => p.file.startsWith('tanpura/')).length === 0, 'no new plucks while the drone holds');
+eng.configureTanpura({ first: 'Pa' });
+run(1);
+ok(played.filter(p => p.file === 'tanpura/drone_pa.mp3').length === 1, 'changing the first string rebuilds the drone');
 eng.stopTanpura();
+
+// Natural timing: strokes move a few ms around the beat, never more than 12 ms,
+// and the cycle itself stays on the clock.
+{
+  const e3 = new RiyazEngine({ bolTable: bols, taals });
+  e3.ensureContext();
+  for (const f of allFiles) e3.buffers.set(f, { buffer: { file: f }, offset: 0 });
+  e3.loadFile = async (f) => e3.buffers.get(f);
+  const ev3 = []; e3.on(e => ev3.push(e));
+  e3.humanize = 1;
+  e3.setTaal('teentaal', 120);
+  played.length = 0;
+  await e3.startTabla({});
+  const end = e3.ctx.currentTime + 60;
+  while (e3.ctx.currentTime < end) { e3.ctx.currentTime += 0.025; e3.schedule(); }
+  const strokes = ev3.filter(e => e.type === 'stroke');
+  const starts = played.filter(p => p.file.startsWith('tabla/')).map(p => p.t);
+  let maxDev = 0, moved = 0;
+  for (const st of strokes) {
+    const near = starts.reduce((b, t) => Math.abs(t - st.time) < Math.abs(b - st.time) ? t : b, Infinity);
+    const d = Math.abs(near - st.time); maxDev = Math.max(maxDev, d); if (d > 0.0005) moved++;
+  }
+  ok(maxDev <= 0.0121, `natural timing stays within 12 ms (${(maxDev * 1000).toFixed(1)} ms)`);
+  ok(moved > strokes.length / 3, 'natural timing actually varies the strokes');
+  const cells3 = ev3.filter(e => e.type === 'cell');
+  ok(cells3.every((c, i) => Math.abs(c.time - (cells3[0].time + i * 0.5)) < 1e-6), 'the cycle stays on the clock with natural timing');
+  e3.stopTabla('now');
+}
 
 // Feel: with feel 0 every stroke has the same level.
 {
@@ -206,6 +245,6 @@ eng.stopTanpura();
   const flat = av.cells.map(c => e2.velocity(av, c, c.strokes[0], style));
   ok(Math.max(...flat) - Math.min(...flat) < 1e-9, 'feel 0 is flat');
 }
-console.log("cells", cells.length, "worst drift", worst, "doubled", doubled, "plucks", plucks.length, "count", counts.length, "first after count", firstCell && firstCell.cellIndex);
+console.log("cells", cells.length, "worst drift", worst, "doubled", doubled, "count", counts.length, "first after count", firstCell && firstCell.cellIndex);
 console.log(fails ? `\n${fails} check(s) failed` : 'All Riyaz checks passed.');
 process.exit(fails ? 1 : 0);

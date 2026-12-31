@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../home2.css?v=20261215a">
-    <link rel="stylesheet" href="riyaz.css?v=2">
+    <link rel="stylesheet" href="riyaz.css?v=3">
 </head>
 <body class="rz-dark">
     <!-- Navigation (App Bar + Responsive Drawer) -->
@@ -131,7 +131,9 @@
                 <div class="rz-row"><label for="dayan-vol">Dayan</label><input type="range" id="dayan-vol" min="0" max="1.2" step="0.01" value="1"></div>
                 <div class="rz-row"><label for="bayan-vol">Bayan</label><input type="range" id="bayan-vol" min="0" max="1.2" step="0.01" value="0.85"></div>
                 <div class="rz-row"><label for="feel">Accents</label><span class="rz-muted">Plain</span><input type="range" id="feel" min="0" max="1" step="0.05" value="0.8" aria-describedby="feel-help"><span class="rz-muted">Strong</span></div>
-                <p class="rz-muted" id="feel-help">Strong plays sam hardest, then the taali beats, softer in khaali and between beats, the way a tabla player shapes the theka. Timing always stays exact.</p>
+                <p class="rz-muted" id="feel-help">Strong plays sam hardest, then the taali beats, softer in khaali and between beats, the way a tabla player shapes the theka.</p>
+                <div class="rz-row"><label for="humanize">Natural timing</label><span class="rz-muted">Exact</span><input type="range" id="humanize" min="0" max="1" step="0.05" value="0.5" aria-describedby="humanize-help"><span class="rz-muted">Relaxed</span></div>
+                <p class="rz-muted" id="humanize-help">Lets each stroke land a few milliseconds early or late and vary slightly in pitch and touch, like a live player. The cycle itself never drifts. Exact keeps every stroke on the clock.</p>
                 <div class="rz-row rz-check"><input type="checkbox" id="sur-tabla"><label for="sur-tabla">Sur tabla: when Sa is B2 or higher, tune the tabla an octave lower</label></div>
             </div>
 
@@ -155,7 +157,8 @@
                         <option value="Ni">Ni</option><option value="ni">komal Ni</option><option value="Pa">Pa</option><option value="Ma">Ma</option><option value="Ma#">tivra Ma</option><option value="Sa">Sa</option>
                     </select></label>
                 </div>
-                <div class="rz-row"><label for="tan-speed">Cycle</label><input type="range" id="tan-speed" min="3" max="12" step="0.1" value="5"><output id="tan-speed-out">5.0 s</output></div>
+                <div class="rz-row"><label for="tan-speed">Movement</label><input type="range" id="tan-speed" min="3" max="12" step="0.1" value="5"><output id="tan-speed-out">5.0 s</output></div>
+                <p class="rz-muted">A steady drone with no plucks. Movement sets how slowly each string swells.</p>
                 <div class="rz-row"><label for="tan-first">First string</label><input type="range" id="tan-first" min="0" max="1.2" step="0.01" value="0.9"></div>
                 <div class="rz-row"><label for="tan-sa">Sa strings</label><input type="range" id="tan-sa" min="0" max="1.2" step="0.01" value="0.8"></div>
                 <div class="rz-row"><label for="tan-kharaj">Low Sa (kharaj)</label><input type="range" id="tan-kharaj" min="0" max="1.2" step="0.01" value="0.6"></div>
@@ -229,6 +232,7 @@
                 <div class="rz-row"><label for="pan-tabla">Tabla pan</label><input type="range" id="pan-tabla" min="-1" max="1" step="0.01" value="0"></div>
                 <div class="rz-row"><label for="mix-tanpura">Tanpura</label><input type="range" id="mix-tanpura" min="0" max="1.2" step="0.01" value="0.6"></div>
                 <div class="rz-row"><label for="pan-tanpura">Tanpura pan</label><input type="range" id="pan-tanpura" min="-1" max="1" step="0.01" value="0"></div>
+                <div class="rz-row"><label for="mix-room">Room</label><input type="range" id="mix-room" min="0" max="1" step="0.01" value="0.35"></div>
             </div>
         </details>
 
@@ -242,7 +246,7 @@
                     <button class="rz-btn" id="theme-toggle">Light theme</button>
                 </div>
                 <p class="rz-muted">Riyaz keeps your settings, presets and practice time on this device only. Nothing is uploaded.</p>
-                <p class="rz-muted">Tabla strokes: recordings from the Naad tabla composer by Oormi Creations (MIT licence) and the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura plucks: recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
+                <p class="rz-muted">Tabla strokes: recordings from the Naad tabla composer by Oormi Creations (MIT licence) and the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura: a steady drone made from recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
             </div>
         </details>
 
@@ -308,6 +312,6 @@
         backdrop?.addEventListener('click', closeMenu);
     })();
     </script>
-    <script type="module" src="js/app.js?v=2"></script>
+    <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>
