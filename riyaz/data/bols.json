@@ -1,66 +1,327 @@
 {
-  "_about": "Bol-to-sample table for Riyaz. Data only: remapping a bol needs no code change. 'dayan' and 'bayan' name sample groups below; a group lists equivalent recorded takes that the engine rotates through. 'compounds' split a written token into strokes that share its time slot equally.",
+  "_about": "Bol-to-sample table for Riyaz. Data only: remapping a bol needs no code change. A bol plays a 'both' group (one recording of the whole stroke on both drums, like dha), or a 'dayan' and/or 'bayan' group. A group lists equivalent recorded takes that the engine rotates through; 'hz' is the measured pitch of each take (dayan pitch for dayan and both, bayan pitch for bayan), so every take is tuned to the same Sa. 'compounds' split a written token into strokes that share its time slot equally.",
   "reference": {
     "dayanSaHz": 278.6,
-    "dayanNote": "The dayan in these recordings rings at about C#4 (partials at 557, 838 and 1137 Hz, which are 2x, 3x and 4x of 278.6 Hz). Dayan strokes are rate-shifted so this lands on the chosen Sa. Bayan strokes are not shifted."
+    "bayanHz": 86.0,
+    "dayanNote": "All dayan takes come from tablas tuned to about C#4 (278.6 Hz). They are rate-shifted so that lands on the chosen Sa. Bayan strokes follow the same shift, so the bayan in a recorded dha and a separate ge always match; each bayan take is first corrected to 86 Hz, the bayan pitch in the recorded dha and dhin."
   },
   "groups": {
-    "na":      { "drum": "dayan", "files": ["tabla/na.mp3"] },
-    "tin":     { "drum": "dayan", "files": ["tabla/na-open.mp3"] },
-    "tun":     { "drum": "dayan", "files": ["tabla/tun.mp3", "tabla/tun_2.mp3", "tabla/tun_3.mp3"] },
-    "te":      { "drum": "dayan", "files": ["tabla/te.mp3", "tabla/te_2.mp3"] },
-    "re":      { "drum": "dayan", "files": ["tabla/re.mp3"] },
-    "ke":      { "drum": "bayan", "files": ["tabla/ke.mp3", "tabla/ke_2.mp3", "tabla/ke_3.mp3"] },
-    "ge":      { "drum": "bayan", "files": ["tabla/ghe.mp3", "tabla/ghe_4.mp3"] },
-    "geOpen":  { "drum": "bayan", "files": ["tabla/ghe_5.mp3", "tabla/ghe_6.mp3"] },
-    "geBend":  { "drum": "bayan", "files": ["tabla/ghe_7.mp3"] }
+    "dha": {
+      "drum": "both",
+      "files": [
+        {
+          "file": "tabla/dha_1.mp3",
+          "hz": 277.8
+        },
+        {
+          "file": "tabla/dha_2.mp3",
+          "hz": 278.2
+        },
+        {
+          "file": "tabla/dha_3.mp3",
+          "hz": 276.0
+        }
+      ]
+    },
+    "dhin": {
+      "drum": "both",
+      "files": [
+        {
+          "file": "tabla/dhin_1.mp3",
+          "hz": 276.8
+        },
+        {
+          "file": "tabla/dhin_2.mp3",
+          "hz": 278.2
+        }
+      ]
+    },
+    "na": {
+      "drum": "dayan",
+      "files": [
+        {
+          "file": "tabla/na_1.mp3",
+          "hz": 278.5
+        },
+        {
+          "file": "tabla/na_2.mp3",
+          "hz": 276.8
+        }
+      ]
+    },
+    "tin": {
+      "drum": "dayan",
+      "files": [
+        {
+          "file": "tabla/tin_1.mp3",
+          "hz": 278.8
+        }
+      ]
+    },
+    "tun": {
+      "drum": "dayan",
+      "files": [
+        {
+          "file": "tabla/tun_1.mp3",
+          "hz": 276.2
+        },
+        {
+          "file": "tabla/tun_2.mp3",
+          "hz": 278.6
+        },
+        {
+          "file": "tabla/tun_3.mp3",
+          "hz": 278.6
+        }
+      ]
+    },
+    "te": {
+      "drum": "dayan",
+      "files": [
+        {
+          "file": "tabla/ti_1.mp3",
+          "hz": 279.0
+        },
+        {
+          "file": "tabla/te_1.mp3",
+          "hz": 278.6
+        },
+        {
+          "file": "tabla/te_2.mp3",
+          "hz": 278.6
+        }
+      ]
+    },
+    "re": {
+      "drum": "dayan",
+      "files": [
+        {
+          "file": "tabla/re_1.mp3",
+          "hz": 278.6
+        }
+      ]
+    },
+    "ke": {
+      "drum": "bayan",
+      "files": [
+        {
+          "file": "tabla/ke_1.mp3",
+          "hz": 88.0
+        },
+        "tabla/ke_2.mp3",
+        "tabla/ke_3.mp3",
+        "tabla/ke_4.mp3"
+      ]
+    },
+    "ge": {
+      "drum": "bayan",
+      "files": [
+        {
+          "file": "tabla/ge_1.mp3",
+          "hz": 87.0
+        },
+        {
+          "file": "tabla/ge_2.mp3",
+          "hz": 92.0
+        },
+        {
+          "file": "tabla/ge_3.mp3",
+          "hz": 94.0
+        }
+      ]
+    },
+    "geOpen": {
+      "drum": "bayan",
+      "files": [
+        {
+          "file": "tabla/geopen_1.mp3",
+          "hz": 93.0
+        },
+        {
+          "file": "tabla/geopen_2.mp3",
+          "hz": 93.0
+        }
+      ]
+    },
+    "geBend": {
+      "drum": "bayan",
+      "files": [
+        {
+          "file": "tabla/gebend_1.mp3",
+          "hz": 92.4
+        }
+      ]
+    }
   },
   "bols": {
-    "dha":  { "dayan": "na",  "bayan": "ge" },
-    "dhin": { "dayan": "tin", "bayan": "ge" },
-    "dhi":  { "dayan": "tin", "bayan": "ge" },
-    "dhe":  { "dayan": "te",  "bayan": "ge" },
-    "dhet": { "dayan": "te",  "bayan": "ge" },
-    "na":   { "dayan": "na" },
-    "ta":   { "dayan": "na" },
-    "ne":   { "dayan": "na" },
-    "tin":  { "dayan": "tin" },
-    "di":   { "dayan": "tin" },
-    "din":  { "dayan": "tin", "bayan": "ge" },
-    "tun":  { "dayan": "tun" },
-    "tu":   { "dayan": "tun" },
-    "ti":   { "dayan": "te" },
-    "te":   { "dayan": "te" },
-    "tit":  { "dayan": "te" },
-    "ra":   { "dayan": "re" },
-    "re":   { "dayan": "re" },
-    "ke":   { "bayan": "ke" },
-    "ka":   { "bayan": "ke" },
-    "ki":   { "bayan": "ke" },
-    "kat":  { "bayan": "ke" },
-    "kit":  { "bayan": "ke" },
-    "ge":   { "bayan": "ge" },
-    "ga":   { "bayan": "ge" },
-    "gi":   { "bayan": "ge" },
-    "ghe":  { "bayan": "ge" },
-    "ge~":  { "bayan": "geBend" }
+    "dha": {
+      "both": "dha"
+    },
+    "dhin": {
+      "both": "dhin"
+    },
+    "dhi": {
+      "both": "dhin"
+    },
+    "dhe": {
+      "dayan": "te",
+      "bayan": "ge"
+    },
+    "dhet": {
+      "dayan": "te",
+      "bayan": "ge"
+    },
+    "na": {
+      "dayan": "na"
+    },
+    "ta": {
+      "dayan": "na"
+    },
+    "ne": {
+      "dayan": "na"
+    },
+    "tin": {
+      "dayan": "tin"
+    },
+    "di": {
+      "dayan": "tin"
+    },
+    "din": {
+      "both": "dhin"
+    },
+    "tun": {
+      "dayan": "tun"
+    },
+    "tu": {
+      "dayan": "tun"
+    },
+    "ti": {
+      "dayan": "te"
+    },
+    "te": {
+      "dayan": "te"
+    },
+    "tit": {
+      "dayan": "te"
+    },
+    "ra": {
+      "dayan": "re"
+    },
+    "re": {
+      "dayan": "re"
+    },
+    "ke": {
+      "bayan": "ke"
+    },
+    "ka": {
+      "bayan": "ke"
+    },
+    "ki": {
+      "bayan": "ke"
+    },
+    "kat": {
+      "bayan": "ke"
+    },
+    "kit": {
+      "bayan": "ke"
+    },
+    "ge": {
+      "bayan": "ge"
+    },
+    "ga": {
+      "bayan": "ge"
+    },
+    "gi": {
+      "bayan": "ge"
+    },
+    "ghe": {
+      "bayan": "ge"
+    },
+    "ge~": {
+      "bayan": "geBend"
+    }
   },
   "compounds": {
-    "dhage":    ["dha", "ge"],
-    "tirakita": ["ti", "ra", "ki", "ta"],
-    "trkt":     ["ti", "ra", "ki", "ta"],
-    "tira":     ["ti", "ra"],
-    "kita":     ["ki", "ta"],
-    "tita":     ["ti", "ta"],
-    "kata":     ["ka", "ta"],
-    "gadi":     ["ga", "di"],
-    "gena":     ["ge", "na"],
-    "tete":     ["te", "te"]
+    "dhage": [
+      "dha",
+      "ge"
+    ],
+    "tirakita": [
+      "ti",
+      "ra",
+      "ki",
+      "ta"
+    ],
+    "trkt": [
+      "ti",
+      "ra",
+      "ki",
+      "ta"
+    ],
+    "tira": [
+      "ti",
+      "ra"
+    ],
+    "kita": [
+      "ki",
+      "ta"
+    ],
+    "tita": [
+      "ti",
+      "ta"
+    ],
+    "kata": [
+      "ka",
+      "ta"
+    ],
+    "gadi": [
+      "ga",
+      "di"
+    ],
+    "gena": [
+      "ge",
+      "na"
+    ],
+    "tete": [
+      "te",
+      "te"
+    ]
   },
   "variantStyles": {
     "_about": "How a theka variant colours the same bols. 'bayanGroup' swaps the ge sound; 'gain' scales every stroke; 'accent' is the extra level on sam.",
-    "vilambit": { "bayanGroup": "geOpen", "gain": 1.0, "accent": 1.12 },
-    "madhya":   { "bayanGroup": "ge",     "gain": 0.95, "accent": 1.1 },
-    "drut":     { "bayanGroup": "ge",     "gain": 0.8, "accent": 1.15 }
+    "vilambit": {
+      "bayanGroup": "geOpen",
+      "gain": 1.0,
+      "accent": 1.12
+    },
+    "madhya": {
+      "bayanGroup": "ge",
+      "gain": 0.95,
+      "accent": 1.1
+    },
+    "drut": {
+      "bayanGroup": "ge",
+      "gain": 0.8,
+      "accent": 1.15
+    }
+  },
+  "strokeKinds": {
+    "_about": "How strongly each kind of stroke sounds, and how it damps the stroke still ringing on the same drum. closed strokes are played with the hand resting on the skin.",
+    "closed": [
+      "te",
+      "ti",
+      "tit",
+      "ra",
+      "re",
+      "ke",
+      "ka",
+      "ki",
+      "kat",
+      "kit"
+    ],
+    "levels": {
+      "closed": 0.82,
+      "open": 1.0
+    }
   }
 }

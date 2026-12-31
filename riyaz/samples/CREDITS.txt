@@ -1,24 +1,37 @@
 Riyaz - sound credits and licences
 ==================================
 
-All recordings used by Riyaz are released under Creative Commons 0 (CC0 1.0,
-public domain dedication). Credit is given here as a courtesy.
+Riyaz uses recordings released under Creative Commons 0 (CC0 1.0, public
+domain dedication) and under the MIT licence. Sources and licences are below.
 
 Tabla strokes (samples/tabla/)
 ------------------------------
-Source: Freesound pack "tabla bols" (pack 8162) by mmiron
-        https://freesound.org/people/mmiron/packs/8162/
-Licence: Creative Commons 0 (checked on the Freesound pages of sounds 130421
-         "na" and 130406 "ghe" on Dec 31, 2026)
-Copied from the Freesound previews kept in the public GitHub repository
-nakatadaiki1012-design/tabla-simulator (public/samples/freesound), whose README
-gives the same source and licence. Freesound sound ids: na 130421,
-na-open 130422, tun 130416, tun_2 130419, tun_3 130420, te 130429,
-te_2 130418, re 130427, ke 130413, ke_2 130424, ke_3 130423, ghe 130406,
-ghe_4 130411, ghe_5 130410, ghe_6 130409, ghe_7 130408.
-Processing: mono 44.1 kHz, leading silence trimmed, peak-normalised to -1 dBFS,
-short fade at the end, MP3 160 kbps.
-Measured pitch: the dayan rings at about C#4 (278.6 Hz).
+All dayan strokes come from tablas tuned to about C#4, and the recorded dha
+and dhin share one bayan (about 86 Hz), so every stroke sounds like one drum.
+
+1. Naad tabla composer by Oormi Creations, https://github.com/oormicreations/naad
+   Licence: MIT (copy in samples/LICENSE-naad.txt). The project describes
+   these as real recorded tabla strokes; it does not say who played them.
+   Files: dha_1 (Bol/Dha/Dha04), dha_2 (Dha05), dha_3 (Dha08),
+   dhin_1 (Bol/Dhin/Dhin04), dhin_2 (Dhin06), na_1 (Bol/Na/Na02),
+   na_2 (Na09), tin_1 (Bol/Tin/Tin07), tun_1 (Bol/Tun/Tun06),
+   ti_1 (Bol/Ti/Ti08), ke_1 (Bol/Ke/Ke01), ge_1 (Bol/Ge/Ge08),
+   ge_2 (Ge03), ge_3 (Ge01).
+   Source files are 16-bit WAV.
+
+2. Freesound pack "tabla bols" (pack 8162) by mmiron, Creative Commons 0
+   https://freesound.org/people/mmiron/packs/8162/
+   (licence checked on the Freesound pages of sounds 130421 and 130406 on
+   Dec 31, 2026), copied from the Freesound previews kept in the public
+   GitHub repository nakatadaiki1012-design/tabla-simulator.
+   Files: tun_2 (130416), tun_3 (130419), te_1 (130429), te_2 (130418),
+   re_1 (130427), ke_2 (130413), ke_3 (130424), ke_4 (130423),
+   geopen_1 (130410), geopen_2 (130409), gebend_1 (130408).
+
+Processing: mono 44.1 kHz, leading silence trimmed, levels matched by the
+loudness of each stroke's first 100 ms (short closed strokes gently
+soft-limited so they are not lost), 2 ms fade-in and a short fade-out,
+MP3 192 kbps. The measured pitch of every take is in data/bols.json.
 
 Tanpura plucks (samples/tanpura/)
 ---------------------------------
