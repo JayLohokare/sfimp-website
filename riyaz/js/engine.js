@@ -2,10 +2,10 @@
 // AudioContext.currentTime by a lookahead scheduler (25 ms tick). Timing never
 // comes from timer counts, so the cycle does not drift.
 
-import { compileTaal, bandForTempo } from './theka.js?v=6';
+import { compileTaal, bandForTempo } from './theka.js?v=7';
 
 // Every Riyaz file carries the same build number; app.js checks they match.
-export const BUILD = 6;
+export const BUILD = 7;
 
 const TICK_MS = 25;
 const LOOKAHEAD_VISIBLE = 0.12;  // seconds scheduled ahead while on screen
@@ -398,7 +398,7 @@ export class RiyazEngine {
     if (tp.running) return;
     tp.running = true;
     this.buildDrone(now + 0.05, 1.4);
-    tp.nextCycle = now + 1.0;
+    tp.nextCycle = now + 0.3;
     this.emit({ type: 'tanpura-start' });
   }
 
@@ -428,7 +428,7 @@ export class RiyazEngine {
     for (const st of old) this.stopStream(st, when, fade);
   }
 
-  streamVol(role, level = 1) { return (this.tanpura.vol[role] ?? 0.8) * level * 0.38; }
+  streamVol(role, level = 1) { return (this.tanpura.vol[role] ?? 0.8) * level * 0.5; }
 
   startStream(entry, file, rate, vol, phase, when, fade) {
     const ctx = this.ctx;
@@ -448,10 +448,18 @@ export class RiyazEngine {
     // Each string swells once per tanpura cycle, timed from the tabla's
     // tempo and taal (see swellCycle), so the drone moves with the music
     // without any pluck.
-    const sw = ctx.createGain(); sw.gain.value = 1;
-    src.connect(sw); sw.connect(g); g.connect(this.tanpuraFade);
+    const sw = ctx.createGain(); sw.gain.value = this.tanpuraFloor();
+    // Each string also brightens as it speaks and mellows as it fades, the
+    // way a tanpura's buzz blooms and settles, still without a pluck.
+    let tone = null;
+    if (ctx.createBiquadFilter) {
+      tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.Q.value = 0.5;
+      tone.frequency.value = this.tanpuraToneHz(this.tanpuraFloor());
+      src.connect(tone); tone.connect(sw);
+    } else src.connect(sw);
+    sw.connect(g); g.connect(this.tanpuraFade);
     src.start(when, entry.offset + body * (1 + phase));
-    return { src, g, sw };
+    return { src, g, sw, tone };
   }
 
   stopStream(st, when, fade) {
@@ -483,20 +491,40 @@ export class RiyazEngine {
     return { matras, seconds: matras * 60 / this.tabla.bpm };
   }
 
-  // Schedule one cycle of swells: each string rises gently and falls back,
-  // in turn. Cancels whatever was scheduled from `start` on, so the tabla's
-  // sam can take over the timing cleanly.
+  // How quiet a string gets between its turns: 1 (Steady) keeps every string
+  // at full level; the default 0.5 lets each fade about 10 dB, so every string
+  // is heard taking its turn; full turns fade them to 0.1.
+  tanpuraFloor() { return 1 - 0.9 * Math.pow(Math.max(0, Math.min(1, this.tanpura.movement)), 0.4); }
+
+  // Schedule one tanpura cycle: each string in turn rises softly to full
+  // level (about a tenth of a second, so it is heard as the next string
+  // speaking, not as a pluck), then fades back toward the floor until its
+  // next turn. Every step is a setTarget curve, so the level never jumps.
+  // Cancels whatever was scheduled from `start` on, so the tabla's sam can
+  // take over the timing cleanly.
+  // Lowpass corner for a string at level `v` (floor..1): open at full level.
+  tanpuraToneHz(v) { return 2200 * Math.pow(9000 / 2200, Math.max(0, Math.min(1, v))); }
+
   swellCycle(start, dur) {
-    const d = 0.9 * Math.max(0, Math.min(1, this.tanpura.movement));
+    const floor = this.tanpuraFloor();
+    const lo = this.tanpuraToneHz(floor), hi = this.tanpuraToneHz(1);
+    const rise = Math.min(0.14, 0.03 + 0.025 * dur);
+    const tau = 0.2 * dur;
     for (const st of this.tanpura.streams) {
       const p = st.sw.gain;
-      const o = start + Math.max(0.06, (st.at || 0) * dur);
+      const o = start + Math.max(0.02, (st.at || 0) * dur);
       try {
         p.cancelScheduledValues(start);
-        p.setTargetAtTime(1, start, 0.03);
-        p.setValueAtTime(1, o);
-        p.linearRampToValueAtTime(1 + d, o + 0.12 * dur);
-        p.linearRampToValueAtTime(1, o + 0.7 * dur);
+        p.setTargetAtTime(floor, start, tau);
+        p.setTargetAtTime(1, o, rise / 3);
+        p.setTargetAtTime(floor, o + rise, tau);
+        if (st.tone) {
+          const f = st.tone.frequency;
+          f.cancelScheduledValues(start);
+          f.setTargetAtTime(lo, start, tau);
+          f.setTargetAtTime(hi, o, rise / 3);
+          f.setTargetAtTime(lo, o + rise, tau * 0.8);
+        }
       } catch (e) {}
     }
     this.emit({ type: 'swell', time: start, dur });

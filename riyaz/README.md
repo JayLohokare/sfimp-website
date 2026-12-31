@@ -42,9 +42,11 @@ the old copy pick up the new one.
 - Tanpura as a steady drone with no plucks, made from recorded CC0 plucks:
   each string is a seamless loop of the ringing part of a pluck. First string
   Pa, Ma, Ni or Sa; 4 or 5 strings; two Sa strings a few cents apart; each
-  string swells in turn once per tanpura cycle, and that cycle is a whole
-  part of the avartan timed from the BPM, so the drone follows the tabla's
-  speed and lines up with sam (Movement sets how much it swells); per-string volume; fade-out on stop; octave
+  string sounds in turn once per tanpura cycle (a soft rise of about a tenth
+  of a second, then a fade back), and that cycle is a whole part of the
+  avartan timed from the BPM, so the tanpura follows the tabla's speed and
+  lines up with sam (String turns sets how far each string fades between
+  turns); per-string volume; fade-out on stop; octave
   choice. A change of Sa crossfades on the tabla's sam.
 - Natural timing: strokes land a few milliseconds around the beat (never more
   than 12 ms, the cycle itself never drifts), with small changes of pitch and

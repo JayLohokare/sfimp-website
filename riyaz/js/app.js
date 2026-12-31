@@ -1,13 +1,13 @@
 // Riyaz UI: wires the controls to the engine, keeps the matra display in step
 // with the sound, and stores settings, presets and practice time on the device.
 
-// The build number is in every file name this page loads (?v=6), in sw.js and
+// The build number is in every file name this page loads (?v=7), in sw.js and
 // in each module. Bump all of them together; tests/run.mjs checks they match.
-import * as engineMod from './engine.js?v=6';
-import * as thekaMod from './theka.js?v=6';
-import * as store from './store.js?v=6';
+import * as engineMod from './engine.js?v=7';
+import * as thekaMod from './theka.js?v=7';
+import * as store from './store.js?v=7';
 
-const BUILD = 6;
+const BUILD = 7;
 const { RiyazEngine } = engineMod;
 const { compileTaal, layaName, bandForTempo, BANDS } = thekaMod;
 
