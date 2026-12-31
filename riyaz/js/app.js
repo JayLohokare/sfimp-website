@@ -64,7 +64,7 @@ function defaults() {
     saMidi: 49, cents: 0, a4: 440,
     taalId: 'teentaal', variant: 'auto', bpmByTaal: {},
     applyAt: 'sam', stopMode: 'sam', countIn: false, feel: 0.8, humanize: 0.5, wakeLock: false, autoStop: 0, surTabla: false,
-    tanpura: { first: 'Pa', strings: 4, second: 'Ni', cycle: 5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
+    tanpura: { first: 'Pa', strings: 4, second: 'Ni', movement: 0.5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
     mix: { master: 0.9, tabla: 0.9, dayan: 1, bayan: 0.85, tanpura: 0.6, panTabla: 0, panTanpura: 0, room: 0.35 },
     favorites: ['teentaal', 'ektaal', 'jhaptaal', 'rupak', 'keherwa'],
     theme: 'dark',
@@ -92,7 +92,7 @@ function applySettingsToEngine() {
   engine.applyAt = S.applyAt;
   engine.setTaal(S.taalId, bpmFor(S.taalId));
   engine.setVariant(S.variant);
-  engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, cycle: S.tanpura.cycle, vol: S.tanpura.vol });
+  engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
   document.body.classList.toggle('rz-dark', S.theme !== 'light');
   document.body.classList.toggle('rz-light', S.theme === 'light');
 }
@@ -246,6 +246,7 @@ function renderTempo() {
   slider.value = b;
   $('bpm').textContent = Number.isInteger(b) ? b : b.toFixed(1);
   $('laya').textContent = layaName(b);
+  if (engine) renderTanpuraCycle();
 }
 
 function renderVariantSelect() {
@@ -265,6 +266,14 @@ function renderVariantSelect() {
   sel.value = taal.thekas[S.variant] ? S.variant : 'auto';
 }
 
+// One tanpura cycle, as the tabla's BPM and the taal set it.
+function renderTanpuraCycle() {
+  const taalId = engine.pending.taalId || S.taalId;
+  const bpm = bpmFor(taalId);
+  const m = engine.tanpuraCycleMatras(taalId, bpm);
+  $('tan-speed-out').textContent = `Now: one cycle every ${m} matras (${(m * 60 / bpm).toFixed(1)} s).`;
+}
+
 function setSeg(id, value) {
   for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.v === String(value)));
 }
@@ -275,8 +284,8 @@ function renderInstruments() {
   setSeg('string-count', tp.strings);
   $('second-wrap').hidden = tp.strings !== 5;
   $('second-string').value = tp.second;
-  $('tan-speed').value = tp.cycle;
-  $('tan-speed-out').textContent = `${Number(tp.cycle).toFixed(1)} s`;
+  $('tan-speed').value = tp.movement;
+  renderTanpuraCycle();
   $('tan-first').value = tp.vol.first; $('tan-sa').value = tp.vol.sa; $('tan-kharaj').value = tp.vol.kharaj;
   $('tan-octave').value = tp.octave;
   $('dayan-vol').value = S.mix.dayan; $('bayan-vol').value = S.mix.bayan;
@@ -465,7 +474,7 @@ function loadPreset(p) {
   engine.tanpuraOctave = S.tanpura.octave;
   engine.setTaal(S.taalId, bpmFor(S.taalId));
   engine.setVariant(S.variant);
-  engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, cycle: S.tanpura.cycle, vol: S.tanpura.vol });
+  engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
   applyMix();
   renderAll();
   if (!playing.tabla) { renderTaalHeader(); renderGrid(S.taalId, currentBand()); }
@@ -665,7 +674,7 @@ document.addEventListener('visibilitychange', () => {
 // ---------------------------------------------------------------------------
 // Offline
 
-const CACHE = 'riyaz-v3';
+const CACHE = 'riyaz-v4';
 async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) { $('offline-status').textContent = 'This browser cannot save Riyaz for offline use.'; return; }
   try {
@@ -762,7 +771,7 @@ function bindControls() {
   segHandler('first-string', v => { S.tanpura.first = v; engine.configureTanpura({ first: v }); });
   segHandler('string-count', v => { S.tanpura.strings = Number(v); engine.configureTanpura({ strings: Number(v) }); renderInstruments(); });
   $('second-string').addEventListener('change', e => { S.tanpura.second = e.target.value; save(); engine.configureTanpura({ second: e.target.value }); });
-  $('tan-speed').addEventListener('input', e => { S.tanpura.cycle = Number(e.target.value); save(); engine.configureTanpura({ cycle: S.tanpura.cycle }); $('tan-speed-out').textContent = `${S.tanpura.cycle.toFixed(1)} s`; });
+  $('tan-speed').addEventListener('input', e => { S.tanpura.movement = Number(e.target.value); save(); engine.configureTanpura({ movement: S.tanpura.movement }); });
   for (const [id, key] of [['tan-first', 'first'], ['tan-sa', 'sa'], ['tan-kharaj', 'kharaj']]) {
     $(id).addEventListener('input', e => { S.tanpura.vol[key] = Number(e.target.value); save(); engine.configureTanpura({ vol: { [key]: S.tanpura.vol[key] } }); });
   }

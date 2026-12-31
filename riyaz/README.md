@@ -41,8 +41,10 @@ the old copy pick up the new one.
   recorded dha keeps its bayan resonance under a following dayan stroke.
 - Tanpura as a steady drone with no plucks, made from recorded CC0 plucks:
   each string is a seamless loop of the ringing part of a pluck. First string
-  Pa, Ma, Ni or Sa; 4 or 5 strings; two Sa strings a few cents apart; a slow
-  swell per string (Movement); per-string volume; fade-out on stop; octave
+  Pa, Ma, Ni or Sa; 4 or 5 strings; two Sa strings a few cents apart; each
+  string swells in turn once per tanpura cycle, and that cycle is a whole
+  part of the avartan timed from the BPM, so the drone follows the tabla's
+  speed and lines up with sam (Movement sets how much it swells); per-string volume; fade-out on stop; octave
   choice. A change of Sa crossfades on the tabla's sam.
 - Natural timing: strokes land a few milliseconds around the beat (never more
   than 12 ms, the cycle itself never drifts), with small changes of pitch and

@@ -200,7 +200,35 @@ ok(played.filter(p => p.file.startsWith('tanpura/')).length === 0, 'no new pluck
 eng.configureTanpura({ first: 'Pa' });
 run(1);
 ok(played.filter(p => p.file === 'tanpura/drone_pa.mp3').length === 1, 'changing the first string rebuilds the drone');
-eng.stopTanpura();
+
+// The drone follows the tabla: one BPM for both. Its cycle lines up with sam
+// and gets shorter or longer with the tempo.
+{
+  const sw = events.filter(e => e.type === 'swell');
+  ok(sw.length >= 2, `drone cycles while the tabla is silent (${sw.length})`);
+  events.length = 0;
+  eng.setTaal('teentaal', 120);
+  await eng.startTabla({});
+  run(20);
+  const cells = events.filter(e => e.type === 'cell');
+  const sws = events.filter(e => e.type === 'swell');
+  ok(sws.length >= 4, `drone cycles with the theka (${sws.length})`);
+  ok(sws.every(w => cells.some(c => Math.abs(c.time - w.time) < 1e-9 && (c.cellIndex === 0 || c.cellIndex === 8))), 'every drone cycle starts on sam or the middle of the Teentaal avartan');
+  ok(sws.every(w => Math.abs(w.dur - 4) < 1e-9), 'at 120 BPM a drone cycle is 8 matras (4 s)');
+  events.length = 0;
+  eng.setTempo(60);
+  run(24);
+  const slow = events.filter(e => e.type === 'swell').slice(-2);
+  ok(slow.length === 2 && slow.every(w => Math.abs(w.dur - 4) < 1e-9) && Math.abs(slow[1].time - slow[0].time - 4) < 1e-9, 'at 60 BPM the drone cycle follows: 4 matras (4 s)');
+  eng.setTempo(240);
+  events.length = 0;
+  run(16);
+  const fast = events.filter(e => e.type === 'swell').slice(-2);
+  ok(fast.length === 2 && Math.abs(fast[0].dur - 4) < 1e-9 && Math.abs(fast[1].time - fast[0].time - 4) < 1e-9, 'at 240 BPM the drone cycle is 16 matras (4 s)');
+  ok(eng.tanpuraCycleMatras('rupak', 100) === 7 && eng.tanpuraCycleMatras('jhaptaal', 110) === 10, 'cycle lengths for Rupak and Jhaptaal');
+  eng.stopTabla('now');
+  eng.stopTanpura();
+}
 
 // Natural timing: strokes move a few ms around the beat, never more than 12 ms,
 // and the cycle itself stays on the clock.
