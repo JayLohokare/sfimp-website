@@ -13,25 +13,33 @@ and dhin share one bayan (about 86 Hz), so every stroke sounds like one drum.
    Licence: MIT (copy in samples/LICENSE-naad.txt). The project describes
    these as real recorded tabla strokes; it does not say who played them.
    Files: dha_1 (Bol/Dha/Dha04), dha_2 (Dha05), dha_3 (Dha08),
-   dhin_1 (Bol/Dhin/Dhin04), dhin_2 (Dhin06), na_1 (Bol/Na/Na02),
-   na_2 (Na09), tin_1 (Bol/Tin/Tin07), tun_1 (Bol/Tun/Tun06),
+   dhin_1 (Bol/Dhin/Dhin04), dhin_2 (Dhin06), dhin_3 (Dhin05),
+   dhin_4 (Dhin07), na_1 (Bol/Na/Na02), na_2 (Na09), na_6 (Na10),
+   tin_1 (Bol/Tin/Tin07), tin_4 (Tin06), tun_1 (Bol/Tun/Tun06),
    ti_1 (Bol/Ti/Ti08), ke_1 (Bol/Ke/Ke01), ge_1 (Bol/Ge/Ge08),
    ge_2 (Ge03), ge_3 (Ge01).
    Source files are 16-bit WAV.
 
-2. Freesound pack "tabla bols" (pack 8162) by mmiron, Creative Commons 0
-   https://freesound.org/people/mmiron/packs/8162/
-   (licence checked on the Freesound pages of sounds 130421 and 130406 on
-   Dec 31, 2026), copied from the Freesound previews kept in the public
-   GitHub repository nakatadaiki1012-design/tabla-simulator.
-   Files: tun_2 (130416), tun_3 (130419), te_1 (130429), te_2 (130418),
-   re_1 (130427), ke_2 (130413), ke_3 (130424), ke_4 (130423),
-   geopen_1 (130410), geopen_2 (130409), gebend_1 (130408).
+2. Freesound "tabla bols" recordings (pack 8162, sounds 130404-130430),
+   Creative Commons 0. Credited to Freesound user mmiron on the pack page
+   (https://freesound.org/people/mmiron/packs/8162/) and to dio_333 in the
+   Sonic Pi sample credits; the licence was checked on the Freesound pages of
+   sounds 130421 and 130406 on Dec 31, 2026. Lossless 16-bit FLAC copies were
+   taken from the Sonic Pi project (github.com/sonic-pi-net/sonic-pi,
+   etc/samples, whose README lists each file's Freesound id and the CC0
+   licence).
+   Files: na_3 (130421), na_4 (130422), na_5 (130428), tin_2 (130425),
+   tin_3 (130430), tun_2 (130416), tun_3 (130419), tun_4 (130420),
+   te_1 (130429), te_2 (130418), te_3 (130415), te_4 (130417),
+   re_1 (Sonic Pi tabla_re), ke_2 (130413), ke_3 (130424), ke_4 (130423),
+   ge_4 (130405), ge_5 (130404), ge_6 (130411), geopen_1 (130410),
+   geopen_2 (130409), gebend_1 (130408).
 
 Processing: mono 44.1 kHz, leading silence trimmed, levels matched by the
 loudness of each stroke's first 100 ms (short closed strokes gently
 soft-limited so they are not lost), 2 ms fade-in and a short fade-out,
-MP3 192 kbps. The measured pitch of every take is in data/bols.json.
+MP3 192 kbps. The measured pitch of every take is in data/bols.json, with
+a brightness rank that lets strong strokes use the brighter takes.
 
 Tanpura drone (samples/tanpura/)
 --------------------------------

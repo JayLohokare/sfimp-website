@@ -3,7 +3,8 @@
   "reference": {
     "dayanSaHz": 278.6,
     "bayanHz": 86.0,
-    "dayanNote": "All dayan takes come from tablas tuned to about C#4 (278.6 Hz). They are rate-shifted so that lands on the chosen Sa. Bayan strokes follow the same shift, so the bayan in a recorded dha and a separate ge always match; each bayan take is first corrected to 86 Hz, the bayan pitch in the recorded dha and dhin."
+    "dayanNote": "All dayan takes come from tablas tuned to about C#4 (278.6 Hz). They are rate-shifted so that lands on the chosen Sa. Bayan strokes follow the same shift, so the bayan in a recorded dha and a separate ge always match; each bayan take is first corrected to 86 Hz, the bayan pitch in the recorded dha and dhin.",
+    "brightNote": "'bright' ranks each take in its group by how bright its attack is (0 softest to 1 brightest). Strong strokes prefer the brighter takes and soft ones the darker, like a player's real soft and strong strokes."
   },
   "groups": {
     "dha": {
@@ -11,15 +12,18 @@
       "files": [
         {
           "file": "tabla/dha_1.mp3",
-          "hz": 277.8
+          "hz": 277.8,
+          "bright": 1.0
         },
         {
           "file": "tabla/dha_2.mp3",
-          "hz": 278.2
+          "hz": 278.2,
+          "bright": 0.0
         },
         {
           "file": "tabla/dha_3.mp3",
-          "hz": 276.0
+          "hz": 276.0,
+          "bright": 0.5
         }
       ]
     },
@@ -28,11 +32,23 @@
       "files": [
         {
           "file": "tabla/dhin_1.mp3",
-          "hz": 276.8
+          "hz": 276.8,
+          "bright": 1.0
         },
         {
           "file": "tabla/dhin_2.mp3",
-          "hz": 278.2
+          "hz": 278.2,
+          "bright": 0.33
+        },
+        {
+          "file": "tabla/dhin_3.mp3",
+          "hz": 277.8,
+          "bright": 0.67
+        },
+        {
+          "file": "tabla/dhin_4.mp3",
+          "hz": 278.2,
+          "bright": 0.0
         }
       ]
     },
@@ -41,11 +57,33 @@
       "files": [
         {
           "file": "tabla/na_1.mp3",
-          "hz": 278.5
+          "hz": 278.5,
+          "bright": 0.6
         },
         {
           "file": "tabla/na_2.mp3",
-          "hz": 276.8
+          "hz": 276.8,
+          "bright": 0.8
+        },
+        {
+          "file": "tabla/na_3.mp3",
+          "hz": 279.0,
+          "bright": 0.0
+        },
+        {
+          "file": "tabla/na_4.mp3",
+          "hz": 279.2,
+          "bright": 0.2
+        },
+        {
+          "file": "tabla/na_5.mp3",
+          "hz": 284.5,
+          "bright": 0.4
+        },
+        {
+          "file": "tabla/na_6.mp3",
+          "hz": 277.0,
+          "bright": 1.0
         }
       ]
     },
@@ -54,7 +92,23 @@
       "files": [
         {
           "file": "tabla/tin_1.mp3",
-          "hz": 278.8
+          "hz": 278.8,
+          "bright": 0.67
+        },
+        {
+          "file": "tabla/tin_2.mp3",
+          "hz": 280.2,
+          "bright": 0.33
+        },
+        {
+          "file": "tabla/tin_3.mp3",
+          "hz": 280.2,
+          "bright": 0.0
+        },
+        {
+          "file": "tabla/tin_4.mp3",
+          "hz": 276.8,
+          "bright": 1.0
         }
       ]
     },
@@ -63,15 +117,23 @@
       "files": [
         {
           "file": "tabla/tun_1.mp3",
-          "hz": 276.2
+          "hz": 276.2,
+          "bright": 0.67
         },
         {
           "file": "tabla/tun_2.mp3",
-          "hz": 278.6
+          "hz": 278.6,
+          "bright": 1.0
         },
         {
           "file": "tabla/tun_3.mp3",
-          "hz": 278.6
+          "hz": 278.6,
+          "bright": 0.0
+        },
+        {
+          "file": "tabla/tun_4.mp3",
+          "hz": 278.6,
+          "bright": 0.33
         }
       ]
     },
@@ -80,15 +142,28 @@
       "files": [
         {
           "file": "tabla/ti_1.mp3",
-          "hz": 279.0
+          "hz": 279.0,
+          "bright": 0.75
         },
         {
           "file": "tabla/te_1.mp3",
-          "hz": 278.6
+          "hz": 278.6,
+          "bright": 0.5
         },
         {
           "file": "tabla/te_2.mp3",
-          "hz": 278.6
+          "hz": 278.6,
+          "bright": 1.0
+        },
+        {
+          "file": "tabla/te_3.mp3",
+          "hz": 278.6,
+          "bright": 0.25
+        },
+        {
+          "file": "tabla/te_4.mp3",
+          "hz": 278.6,
+          "bright": 0.0
         }
       ]
     },
@@ -106,11 +181,21 @@
       "files": [
         {
           "file": "tabla/ke_1.mp3",
-          "hz": 88.0
+          "hz": 88.0,
+          "bright": 0.67
         },
-        "tabla/ke_2.mp3",
-        "tabla/ke_3.mp3",
-        "tabla/ke_4.mp3"
+        {
+          "file": "tabla/ke_2.mp3",
+          "bright": 0.33
+        },
+        {
+          "file": "tabla/ke_3.mp3",
+          "bright": 1.0
+        },
+        {
+          "file": "tabla/ke_4.mp3",
+          "bright": 0.0
+        }
       ]
     },
     "ge": {
@@ -118,15 +203,33 @@
       "files": [
         {
           "file": "tabla/ge_1.mp3",
-          "hz": 87.0
+          "hz": 87.0,
+          "bright": 0.0
         },
         {
           "file": "tabla/ge_2.mp3",
-          "hz": 92.0
+          "hz": 92.0,
+          "bright": 1.0
         },
         {
           "file": "tabla/ge_3.mp3",
-          "hz": 94.0
+          "hz": 94.0,
+          "bright": 0.6
+        },
+        {
+          "file": "tabla/ge_4.mp3",
+          "hz": 97.2,
+          "bright": 0.4
+        },
+        {
+          "file": "tabla/ge_5.mp3",
+          "hz": 96.5,
+          "bright": 0.8
+        },
+        {
+          "file": "tabla/ge_6.mp3",
+          "hz": 95.8,
+          "bright": 0.2
         }
       ]
     },
