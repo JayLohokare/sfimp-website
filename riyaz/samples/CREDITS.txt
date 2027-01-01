@@ -41,8 +41,30 @@ soft-limited so they are not lost), 2 ms fade-in and a short fade-out,
 MP3 192 kbps. The measured pitch of every take is in data/bols.json, with
 a brightness rank that lets strong strokes use the brighter takes.
 
-Tanpura drone (samples/tanpura/)
---------------------------------
+Real tanpura (samples/tanpura/real_pa_*.mp3)
+--------------------------------------------
+Recording: "Acoustic Tanpura 10" by Sankalp Gulati (Freesound user sankalp),
+        recorded at Dhrupad Sansar, IIT Bombay, India, with a Roland Edirol
+        R-09HR; tuning pa SA SA sa, Sa about 233 Hz, jivari thread inserted.
+        https://freesound.org/s/155272/
+Licence: Creative Commons Attribution 4.0 (CC BY 4.0),
+         https://creativecommons.org/licenses/by/4.0/
+         (checked on the sound's Freesound page on Jan 1, 2027)
+Changes by Baiju Muthukadan, from the MIT-licensed GitHub repository
+baijum/purandara (audio/tanpura/, see its ATTRIBUTION.md): converted to mono
+44.1 kHz; three plucking rounds (24.70-42.85 s) cut into a seamless 18.15 s
+loop; pitch-shifted with Rubber Band (tempo and formants kept) to Sa at
+A#2, D3, F#3 and A#3; loudness-normalised.
+Changes for Riyaz: loudness set to -16 dBFS RMS; the loop's first 2.5 s
+repeated at its end so it loops without a seam; MP3 128 kbps. The app plays
+each round from its recorded Pa pluck, placed on the tabla's sam, and
+retunes by at most two semitones to your Sa.
+Files: real_pa_46.mp3 (A#2), real_pa_50.mp3 (D3), real_pa_54.mp3 (F#3),
+       real_pa_58.mp3 (A#3).
+Thank you, Sankalp Gulati, for recording and sharing this tanpura.
+
+Electronic tanpura box (samples/tanpura/drone_*.mp3)
+----------------------------------------------------
 Source: Freesound user luckylittleraven, pack "Tanpura C Sharp"
         https://freesound.org/people/luckylittleraven/
         The uploader notes the instrument is a Swar Sangam, not a

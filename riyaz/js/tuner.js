@@ -3,7 +3,7 @@
 // analysed in the browser and never recorded or sent anywhere.
 
 // Every Riyaz file carries the same build number; app.js checks they match.
-export const BUILD = 8;
+export const BUILD = 9;
 
 const MIN_HZ = 70;
 const MAX_HZ = 1400;

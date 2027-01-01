@@ -95,7 +95,7 @@ class FakeCtx {
   createStereoPanner() { return new FakeNode(); }
   createBufferSource() {
     const ctx = this;
-    return { buffer: null, playbackRate: new FakeParam(1), connect(n) { this.out = n; }, start(t, off) { played.push({ t, rate: this.playbackRate.value, file: this.buffer.file, node: this.out }); }, stop() {}, set onended(f) {} };
+    return { buffer: null, playbackRate: new FakeParam(1), connect(n) { this.out = n; }, start(t, off) { played.push({ t, off, rate: this.playbackRate.value, file: this.buffer.file, node: this.out, src: this }); }, stop(t) { this.stopT = t; }, set onended(f) {} };
   }
   createOscillator() { return { frequency: new FakeParam(1), connect() {}, start() {}, stop() {} }; }
   createConvolver() { return new FakeNode(); }
@@ -212,7 +212,7 @@ eng.stopTabla('now');
 
 // Tanpura drone: continuous strings, no plucks, Ma first string for Malkauns.
 played.length = 0;
-eng.configureTanpura({ first: 'Ma', strings: 4, cycle: 5 });
+eng.configureTanpura({ sound: 'electronic', first: 'Ma', strings: 4, cycle: 5 });
 await eng.startTanpura();
 run(3);
 const drone = played.filter(p => p.file.startsWith('tanpura/'));
@@ -227,7 +227,7 @@ ok(Math.abs(s0.loopEnd - s0.loopStart - 3 * body) < 1e-9, 'loop spans whole repe
 played.length = 0;
 run(10);
 ok(played.filter(p => p.file.startsWith('tanpura/')).length === 0, 'no new plucks while the drone holds');
-eng.configureTanpura({ first: 'Pa' });
+eng.configureTanpura({ first: 'Pa' }); // still the electronic box
 run(1);
 ok(played.filter(p => p.file === 'tanpura/drone_pa.mp3').length === 1, 'changing the first string rebuilds the drone');
 
@@ -278,6 +278,85 @@ ok(played.filter(p => p.file === 'tanpura/drone_pa.mp3').length === 1, 'changing
   }
   eng.stopTabla('now');
   eng.stopTanpura();
+}
+
+// The real tanpura: recorded rounds, each starting with its Pa pluck, timed
+// from the BPM and taal so that Pa falls on sam.
+{
+  const { ACOUSTIC } = await import('../js/engine.js');
+  const e4 = new RiyazEngine({ bolTable: bols, taals });
+  e4.ensureContext();
+  for (const f of e4.allFiles()) e4.buffers.set(f, { buffer: { file: f }, offset: 0.02 });
+  e4.loadFile = async (f) => e4.buffers.get(f);
+  const ev4 = []; e4.on(e => ev4.push(e));
+  ok(ACOUSTIC.variants.every(v => e4.allFiles().includes(v.file)), 'the real tanpura recordings are loaded with the rest');
+  e4.configureTanpura({ sound: 'real', first: 'Pa', strings: 4 });
+  ok(e4.acousticOn(), 'Pa tuning with four strings plays the real tanpura');
+  e4.configureTanpura({ first: 'Ma' }); ok(!e4.acousticOn(), 'Ma tuning falls back to the electronic box');
+  e4.configureTanpura({ first: 'Pa', strings: 5 }); ok(!e4.acousticOn(), 'five strings fall back to the electronic box');
+  e4.configureTanpura({ strings: 4, sound: 'electronic' }); ok(!e4.acousticOn(), 'the electronic box can be chosen');
+  e4.configureTanpura({ sound: 'real' });
+  // Pitch: the nearest recording, moved two semitones at most.
+  for (const midi of [45, 47, 49, 50, 52, 54, 56, 57, 60, 62]) {
+    e4.setPitch({ saMidi: midi });
+    const v = e4.acousticVariant();
+    const semis = 12 * Math.log2(v.rate);
+    ok(Math.abs(semis) <= 2.01, `Sa ${midi}: the recording moves ${semis.toFixed(2)} semitones`);
+    const sa = 440 * 2 ** ((midi - 69) / 12), rec = ACOUSTIC.variants.find(x => x.file === v.file).saHz * v.rate;
+    const oct = Math.log2(rec / sa);
+    ok(Math.abs(oct - Math.round(oct)) < 1e-9, `Sa ${midi}: the tanpura is tuned to Sa`);
+  }
+  e4.setPitch({ saMidi: 49 });
+  // Rounds: a whole part of the avartan or whole avartans, near the player's pace.
+  for (const [taal, bpm] of [['teentaal', 60], ['teentaal', 120], ['teentaal', 300], ['dadra', 200], ['rupak', 140], ['ektaal', 40], ['jhaptaal', 100]]) {
+    const p = e4.acousticPlan(taal, bpm);
+    const A = taals.find(t => t.id === taal).matras * 60 / bpm;
+    ok(p.n === 1 || p.k === 1, `${taal} ${bpm}: rounds fit the avartan`);
+    ok(Math.abs(p.seconds - A * p.k / p.n) < 1e-9, `${taal} ${bpm}: round length follows the BPM`);
+    const pace = p.seconds * e4.acousticVariant().rate / ACOUSTIC.round;
+    ok(pace > 0.7 && pace < 1.45, `${taal} ${bpm}: round is near the player's pace (${pace.toFixed(2)})`);
+  }
+  // With the tabla: every round starts on a round point of the avartan, sam first.
+  e4.setTaal('teentaal', 90);
+  played.length = 0;
+  await e4.startTanpura();
+  await e4.startTabla({});
+  const end = e4.ctx.currentTime + 40;
+  while (e4.ctx.currentTime < end) { e4.ctx.currentTime += 0.025; e4.schedule(); }
+  const rounds = ev4.filter(e => e.type === 'swell');
+  const sams = ev4.filter(e => e.type === 'cell' && e.cellIndex === 0).map(e => e.time);
+  const plan = e4.acousticPlan('teentaal', 90);
+  ok(rounds.length >= 6, `real tanpura plays rounds with the tabla (${rounds.length})`);
+  ok(sams.every(t => rounds.some(r => Math.abs(r.time - t) < 1e-9)), 'a round starts on every sam');
+  ok(rounds.slice(1).every((r, i) => Math.abs(r.time - rounds[i].time - plan.seconds) < 1e-6), `rounds are evenly spaced (${plan.seconds.toFixed(2)} s)`);
+  const segs = played.filter(p => p.file.startsWith('tanpura/real_'));
+  ok(segs.length === rounds.length, `one recording start per round (${segs.length} for ${rounds.length})`);
+  // Each start reads so that its recorded Pa pluck lands on the round's time.
+  const ok2 = segs.every(sg => {
+    const r = rounds.reduce((a, b) => Math.abs(b.time - sg.t) < Math.abs(a.time - sg.t) ? b : a);
+    return ACOUSTIC.anchors.some(an => Math.abs(sg.off + (r.time - sg.t) * sg.rate - (0.02 + an)) < 1e-9);
+  });
+  ok(ok2, 'every round starts from a recorded Pa pluck, placed on the beat');
+  ok(segs.every(sg => sg.src.loop && Math.abs(sg.src.loopEnd - sg.src.loopStart - ACOUSTIC.loop) < 1e-9), 'the recording loops over its whole length');
+  ok(segs.slice(0, -1).every(sg => sg.src.stopT != null), 'each round is let go once the next one sounds');
+  ok(ev4.filter(e => e.type === 'swell').every((r, i, a) => i === 0 || Math.abs(r.time - a[i - 1].time) > 0.03), 'no round is doubled when the tanpura and tabla start together');
+  // A new Sa starts a fresh round at the new pitch.
+  played.length = 0;
+  e4.setPitch({ saMidi: 52 });
+  for (let i = 0; i < 400 && !played.some(p => p.file.startsWith('tanpura/real_')); i++) { e4.ctx.currentTime += 0.025; e4.schedule(); }
+  const np = played.find(p => p.file.startsWith('tanpura/real_'));
+  ok(np && Math.abs(Math.log2(ACOUSTIC.variants.find(x => x.file === np.file).saHz * np.rate / (440 * 2 ** ((52 - 69) / 12))) % 1) < 1e-9, 'a new Sa retunes the real tanpura');
+  e4.stopTabla('now'); e4.stopTanpura();
+  ok(!e4.tanpura.seg, 'stopping the tanpura lets the recording go');
+  // Switching the sound while playing.
+  await e4.startTanpura();
+  e4.configureTanpura({ sound: 'electronic' });
+  e4.ctx.currentTime += 0.05; e4.schedule();
+  ok(e4.tanpura.streams.length === 4 && !e4.tanpura.seg, 'switching to the electronic box while playing');
+  e4.configureTanpura({ sound: 'real' });
+  e4.ctx.currentTime += 0.05; e4.schedule();
+  ok(e4.tanpura.streams.length === 0 && e4.tanpura.seg, 'and back to the real tanpura');
+  e4.stopTanpura();
 }
 
 // Natural timing: strokes move a few ms around the beat, never more than 12 ms,

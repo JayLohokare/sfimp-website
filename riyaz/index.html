@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../home2.css?v=20261215a">
-    <link rel="stylesheet" href="riyaz.css?v=8">
+    <link rel="stylesheet" href="riyaz.css?v=9">
 </head>
 <body class="rz-dark">
     <!-- Navigation (App Bar + Responsive Drawer) -->
@@ -144,6 +144,11 @@
                     <button class="rz-btn rz-onoff" id="tanpura-toggle" aria-pressed="false">Start</button>
                 </div>
                 <div class="rz-row">
+                    <label for="tan-sound">Sound</label>
+                    <select id="tan-sound"><option value="real">Real tanpura</option><option value="electronic">Electronic tanpura box</option></select>
+                </div>
+                <p class="rz-muted" id="tan-real-note">A recording of a real tanpura, tuned Pa, Sa, Sa, low Sa. Each round starts with Pa on the tabla's sam and follows the BPM. <span id="tan-real-out"></span></p>
+                <div class="rz-row">
                     <span class="rz-label" id="first-label">First string</span>
                     <div class="rz-seg" role="radiogroup" aria-labelledby="first-label" id="first-string">
                         <button role="radio" data-v="Pa">Pa</button><button role="radio" data-v="Ma">Ma</button><button role="radio" data-v="Ni">Ni</button><button role="radio" data-v="Sa">Sa</button>
@@ -158,11 +163,13 @@
                         <option value="Ni">Ni</option><option value="ni">komal Ni</option><option value="Pa">Pa</option><option value="Ma">Ma</option><option value="Ma#">tivra Ma</option><option value="Sa">Sa</option>
                     </select></label>
                 </div>
+                <div class="rz-electronic">
                 <div class="rz-row"><label for="tan-speed">String turns</label><span class="rz-muted">Steady</span><input type="range" id="tan-speed" min="0" max="1" step="0.05" value="0.5"><span class="rz-muted">Clear</span></div>
                 <p class="rz-muted">No plucks: each string sounds in turn once per cycle (first string, the two Sa strings, then low Sa), rising softly and fading back. The cycle is timed from the BPM and the taal, so it follows the tabla and lines up with sam. <span id="tan-speed-out"></span></p>
                 <div class="rz-row"><label for="tan-first">First string</label><input type="range" id="tan-first" min="0" max="1.2" step="0.01" value="0.9"></div>
                 <div class="rz-row"><label for="tan-sa">Sa strings</label><input type="range" id="tan-sa" min="0" max="1.2" step="0.01" value="0.8"></div>
                 <div class="rz-row"><label for="tan-kharaj">Low Sa (kharaj)</label><input type="range" id="tan-kharaj" min="0" max="1.2" step="0.01" value="0.6"></div>
+                </div>
                 <div class="rz-row">
                     <label for="tan-octave">Octave</label>
                     <select id="tan-octave"><option value="auto">Nearest to Sa</option><option value="lower">One lower</option><option value="higher">One higher</option></select>
@@ -274,7 +281,7 @@
                     <button class="rz-btn" id="theme-toggle">Light theme</button>
                 </div>
                 <p class="rz-muted">Riyaz keeps your settings, presets and practice time on this device only. Nothing is uploaded.</p>
-                <p class="rz-muted">Tabla strokes: recordings from the Naad tabla composer by Oormi Creations (MIT licence) and the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura: a steady drone made from recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
+                <p class="rz-muted">Tabla strokes: recordings from the Naad tabla composer by Oormi Creations (MIT licence) and the "tabla bols" pack by mmiron on Freesound (CC0). Tanpura: "Acoustic Tanpura 10", recorded by Sankalp Gulati at Dhrupad Sansar, IIT Bombay (Freesound, CC BY 4.0), retuned and looped by Baiju Muthukadan; the electronic tanpura box is from recordings by luckylittleraven on Freesound (CC0). Thekas checked against Raga Junglism's Hindustani Tala Index and R. Gangolli's theka sheet. <a href="samples/CREDITS.txt">Full credits</a>.</p>
             </div>
         </details>
 
@@ -366,6 +373,6 @@
         window.addEventListener('load', () => setTimeout(() => { try { sessionStorage.removeItem(KEY); } catch (e) {} }, 15000));
     })();
     </script>
-    <script type="module" src="js/app.js?v=8" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
+    <script type="module" src="js/app.js?v=9" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
 </body>
 </html>
