@@ -2,10 +2,10 @@
 // AudioContext.currentTime by a lookahead scheduler (25 ms tick). Timing never
 // comes from timer counts, so the cycle does not drift.
 
-import { compileTaal, bandForTempo } from './theka.js?v=8';
+import { compileTaal, bandForTempo } from './theka.js?v=9';
 
 // Every Riyaz file carries the same build number; app.js checks they match.
-export const BUILD = 8;
+export const BUILD = 9;
 
 const TICK_MS = 25;
 const LOOKAHEAD_VISIBLE = 0.12;  // seconds scheduled ahead while on screen
@@ -24,6 +24,24 @@ const TANPURA = {
   files: { sa: 'tanpura/drone_sa.mp3', pa: 'tanpura/drone_pa.mp3' },
   body: { 'tanpura/drone_sa.mp3': 58183, 'tanpura/drone_pa.mp3': 118751 },
   sampleRate: 44100,
+};
+
+// A real acoustic tanpura (see samples/CREDITS.txt): one recording, tuned
+// Pa, Sa, Sa, low Sa, at four pitches. Each file holds an 18.15 s seamless
+// loop (and its first 2.5 s again, so it can loop with no seam). The loop has
+// three plucking rounds; `anchors` is where each round's Pa pluck falls.
+export const ACOUSTIC = {
+  variants: [
+    { file: 'tanpura/real_pa_46.mp3', saHz: 116.54, gain: 1.06 }, // A#2
+    { file: 'tanpura/real_pa_50.mp3', saHz: 146.83, gain: 1 },    // D3
+    { file: 'tanpura/real_pa_54.mp3', saHz: 185.0, gain: 1 },     // F#3
+    { file: 'tanpura/real_pa_58.mp3', saHz: 233.08, gain: 1 },    // A#3
+  ],
+  loop: 800415 / 44100,
+  loopStart: 1.0,
+  anchors: [1.779, 7.812, 13.798],
+  round: 18.15 / 3,   // the player's own round, about 6 s
+  level: 0.45,
 };
 
 // Tanpura string notes, in semitones from madhya Sa.
@@ -86,6 +104,9 @@ export class RiyazEngine {
     this.tanpura = {
       running: false, nextTime: 0, step: 0,
       movement: 0.5, strings: 4, first: 'Pa', second: 'Ni', nextCycle: 0,
+      // 'real': the acoustic recording (Pa tuning, four strings);
+      // 'electronic': the drone from an electronic tanpura, any tuning.
+      sound: 'real', seg: null, lastRound: -1,
       vol: { first: 0.9, sa: 0.8, kharaj: 0.7 },
       streams: [], key: '',
     };
@@ -196,12 +217,13 @@ export class RiyazEngine {
   allFiles() {
     const files = new Set();
     for (const g of Object.values(this.bolTable.groups)) g.files.forEach(f => files.add(fileOf(f)));
-    Object.values(TANPURA.files).forEach(f => files.add(f));
+    this.tanpuraFiles().forEach(f => files.add(f));
     return [...files];
   }
 
   loadGroups(groups) { return Promise.all(this.filesForGroups(groups).map(f => this.loadFile(f))); }
-  loadTanpura() { return Promise.all(Object.values(TANPURA.files).map(f => this.loadFile(f))); }
+  loadTanpura() { return Promise.all(this.tanpuraFiles().map(f => this.loadFile(f))); }
+  tanpuraFiles() { return [...Object.values(TANPURA.files), ...ACOUSTIC.variants.map(v => v.file)]; }
   loadAll() { return Promise.allSettled(this.allFiles().map(f => this.loadFile(f))); }
 
   pickTake(group, vel = null) {
@@ -424,7 +446,47 @@ export class RiyazEngine {
 
   tanpuraKey() {
     const tp = this.tanpura;
-    return JSON.stringify([this.saHz(), this.tanpuraOctave, tp.first, tp.second, tp.strings]);
+    return JSON.stringify([this.saHz(), this.tanpuraOctave, tp.first, tp.second, tp.strings, this.acousticOn()]);
+  }
+
+  // The real tanpura plays when it is chosen and the tuning is the one it was
+  // recorded in (Pa, four strings); other tunings use the electronic drone.
+  acousticOn() {
+    const tp = this.tanpura;
+    return tp.sound !== 'electronic' && tp.first === 'Pa' && tp.strings === 4;
+  }
+
+  // Which recording to play, and how far to retune it: the nearest of the
+  // four pitches, so it moves by two semitones at most.
+  acousticVariant() {
+    let t = this.tanpuraSaHz();
+    while (t > 262) t /= 2;
+    while (t < 104) t *= 2;
+    let best = ACOUSTIC.variants[0], err = Infinity;
+    for (const v of ACOUSTIC.variants) {
+      const e = Math.abs(Math.log(t / v.saHz));
+      if (e < err) { err = e; best = v; }
+    }
+    return { file: best.file, rate: t / best.saHz, gain: best.gain };
+  }
+
+  // The real tanpura's round (Pa, Sa, Sa, low Sa) is timed from the BPM and
+  // taal: a whole part of the avartan (n rounds to one avartan) or a whole
+  // number of avartans (one round to k avartans), whichever is closest to the
+  // player's own pace. Every round starts with Pa, so Pa always lands on sam.
+  acousticPlan(taalId = this.tabla.taalId, bpm = this.effBpm()) {
+    const taal = this.taals.get(taalId);
+    const A = taal.matras * 60 / bpm;
+    const target = ACOUSTIC.round / this.acousticVariant().rate;
+    let best = null, err = Infinity;
+    const consider = (n, k) => {
+      const seconds = A * k / n;
+      const e = Math.abs(Math.log(seconds / target));
+      if (e < err - 1e-9) { err = e; best = { n, k, seconds, matras: taal.matras * k / n }; }
+    };
+    for (let n = 1; n <= 24; n++) consider(n, 1);
+    for (let k = 2; k <= 8; k++) consider(1, k);
+    return best;
   }
 
   async startTanpura() {
@@ -437,8 +499,10 @@ export class RiyazEngine {
     this.tanpuraFade.gain.linearRampToValueAtTime(1, now + 0.05);
     if (tp.running) return;
     tp.running = true;
-    this.buildDrone(now + 0.05, 1.4);
-    tp.nextCycle = now + 0.3;
+    tp.seg = null;
+    // The first round starts when a tabla started now would play its sam.
+    this.buildDrone(now + 0.06, 1.4);
+    tp.nextCycle = this.acousticOn() ? now + 0.06 + this.acousticPlan().seconds : now + 0.3;
     this.emit({ type: 'tanpura-start' });
   }
 
@@ -450,6 +514,17 @@ export class RiyazEngine {
     const old = tp.streams;
     tp.streams = [];
     tp.key = this.tanpuraKey();
+    if (this.acousticOn()) {
+      for (const st of old) this.stopStream(st, when, fade);
+      // A new Sa or octave: a fresh round starts with Pa at the new pitch.
+      const v = this.acousticVariant();
+      if (tp.running && (!tp.seg || tp.seg.file !== v.file || Math.abs(tp.seg.rate - v.rate) > 1e-6)) {
+        this.acousticRound(when, tp.seg ? 0.03 : 0.02);
+        tp.nextCycle = when + this.acousticPlan().seconds;
+      }
+      return;
+    }
+    this.stopAcoustic(when, fade);
     const saT = this.tanpuraSaHz();
     for (const str of this.tanpuraStrings()) {
       const semis = STRING_NOTES[str.s] ?? 0;
@@ -509,6 +584,91 @@ export class RiyazEngine {
       st.g.gain.linearRampToValueAtTime(0, when + fade);
       st.src.stop(when + fade + 0.05);
     } catch (e) {}
+  }
+
+  // One round of the real tanpura: the recording plays from one of its Pa
+  // plucks, so that the Pa lands exactly at `T`. The round before rings on
+  // under the new Pa and fades away, so the join hides under the pluck.
+  acousticRound(T, fadeIn = 0.05) {
+    const tp = this.tanpura, ctx = this.ctx;
+    const v = this.acousticVariant();
+    const entry = this.buffers.get(v.file);
+    if (!entry) return false;
+    const now = ctx.currentTime;
+    if (tp.seg && Math.abs(tp.seg.T - T) < 0.03 && tp.seg.file === v.file) {
+      // The same round asked for twice (the tanpura and the tabla starting
+      // together): keep one. If the earlier one has not begun, the tabla's
+      // sam takes its place exactly.
+      if (tp.seg.when <= now || Math.abs(tp.seg.T - T) < 0.001) return false;
+      try { tp.seg.src.stop(tp.seg.when); tp.seg.g.disconnect(); } catch (e) {}
+      tp.seg = tp.seg.prev || null;
+    }
+    const when = Math.max(now, T - fadeIn);
+    // Never the same recorded round twice in a row.
+    let j = Math.floor(this.rand() * (ACOUSTIC.anchors.length - 1));
+    if (j >= tp.lastRound && tp.lastRound >= 0) j += 1;
+    j = Math.min(j, ACOUSTIC.anchors.length - 1);
+    tp.lastRound = j;
+    const src = ctx.createBufferSource();
+    src.buffer = entry.buffer;
+    src.playbackRate.value = v.rate;
+    src.loop = true;
+    src.loopStart = entry.offset + ACOUSTIC.loopStart;
+    src.loopEnd = entry.offset + ACOUSTIC.loopStart + ACOUSTIC.loop;
+    const g = ctx.createGain();
+    const level = ACOUSTIC.level * v.gain;
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, when);
+    if (T > when + 0.005) g.gain.linearRampToValueAtTime(level, T);
+    else g.gain.setValueAtTime(level, when);
+    src.connect(g); g.connect(this.tanpuraFade);
+    src.start(when, entry.offset + ACOUSTIC.anchors[j] - (T - when) * v.rate);
+    const prev = tp.seg;
+    if (prev) {
+      try {
+        const at = Math.max(T, prev.T + 0.05);
+        prev.g.gain.cancelScheduledValues(at);
+        prev.g.gain.setTargetAtTime(0, at + 0.01, 0.14);
+        prev.src.stop(at + 1.2);
+      } catch (e) {}
+    }
+    if (prev) prev.prev = null;
+    tp.seg = { src, g, T, when, file: v.file, rate: v.rate, prev };
+    this.emit({ type: 'swell', time: T, dur: this.acousticPlan().seconds });
+    return true;
+  }
+
+  stopAcoustic(when, fade = 0.35) {
+    const tp = this.tanpura;
+    const seg = tp.seg;
+    tp.seg = null;
+    if (!seg) return;
+    try {
+      seg.g.gain.cancelScheduledValues(when);
+      seg.g.gain.setTargetAtTime(0, when, fade / 3);
+      seg.src.stop(when + fade + 0.3);
+    } catch (e) {}
+  }
+
+  // One tanpura cycle from `start`, lasting `dur`: a real round, or the
+  // electronic strings' swells.
+  tanpuraCycle(start, dur) {
+    if (this.acousticOn()) this.acousticRound(start);
+    else this.swellCycle(start, dur);
+  }
+
+  tanpuraCycleSeconds() {
+    return this.acousticOn() ? this.acousticPlan().seconds : this.tanpuraCycleInfo().seconds;
+  }
+
+  // What the app shows about the cycle: its length in matras and seconds.
+  tanpuraCycleDesc(taalId = this.tabla.taalId, bpm = this.effBpm()) {
+    if (this.acousticOn()) {
+      const p = this.acousticPlan(taalId, bpm);
+      return { real: true, matras: p.matras, seconds: p.seconds, perAvartan: p.k === 1 ? p.n : 1 / p.k };
+    }
+    const m = this.tanpuraCycleMatras(taalId, bpm);
+    return { real: false, matras: m, seconds: m * 60 / bpm };
   }
 
   // How many matras one tanpura cycle spans: a whole part of the avartan (or
@@ -581,6 +741,7 @@ export class RiyazEngine {
     g.linearRampToValueAtTime(0, now + fade);
     for (const st of tp.streams) { try { st.src.stop(now + fade + 0.05); } catch (e) {} }
     tp.streams = [];
+    if (tp.seg) { try { tp.seg.src.stop(now + fade + 0.05); } catch (e) {} tp.seg = null; }
     this.emit({ type: 'tanpura-stop' });
   }
 
@@ -603,9 +764,9 @@ export class RiyazEngine {
     if (tp.running && (!this.tabla.running || this.tabla.countIn > 0)) {
       guard = 0;
       while (tp.nextCycle < horizon && guard++ < 16) {
-        const info = this.tanpuraCycleInfo();
-        this.swellCycle(tp.nextCycle, info.seconds);
-        tp.nextCycle += info.seconds;
+        const secs = this.tanpuraCycleSeconds();
+        this.tanpuraCycle(tp.nextCycle, secs);
+        tp.nextCycle += secs;
       }
     }
   }
@@ -651,7 +812,23 @@ export class RiyazEngine {
     const rate = this.dayanRate();
     this.emit({ type: 'cell', time, cellIndex: cell.index, avartan: t.avartan, taalId: t.taalId, band: t.band, bpm: t.bpm, laya: t.laya, dur: cellLen });
     if (cell.isSam) this.avartanLift = 1 + (this.rand() - 0.5) * 0.06; // each cycle a little different
-    if (this.tanpura.running) {
+    if (this.tanpura.running && this.acousticOn()) {
+      // Real tanpura: a round starts at each of the plan's points in the
+      // avartan (sam first), or on every k-th sam.
+      const plan = this.acousticPlan(t.taalId, this.effBpm());
+      if (plan.k === 1) {
+        const step = plan.matras;
+        const end = cell.start + cell.dur - 1e-9;
+        for (let b = Math.ceil(cell.start / step - 1e-9) * step; b < end; b += step) {
+          const T = time + (b - cell.start) * spm;
+          this.acousticRound(T);
+          this.tanpura.nextCycle = T + plan.seconds;
+        }
+      } else if (t.cellIdx === 0 && (t.avartan - 1) % plan.k === 0) {
+        this.acousticRound(time);
+        this.tanpura.nextCycle = time + plan.seconds;
+      }
+    } else if (this.tanpura.running) {
       const cm = this.tanpuraCycleMatras(t.taalId, this.effBpm());
       const pos = cell.start % cm;
       if (pos < 1e-9 || Math.abs(pos - cm) < 1e-9) {

@@ -39,7 +39,14 @@ the old copy pick up the new one.
   strong. Timing is never moved.
 - Open strokes ring into the next one, closed strokes stop the ring, and a
   recorded dha keeps its bayan resonance under a following dayan stroke.
-- Tanpura as a steady drone with no plucks, made from recorded CC0 plucks:
+- Real tanpura by default: a recording of an acoustic tanpura (Sankalp
+  Gulati, CC BY 4.0) tuned Pa, Sa, Sa, low Sa, at four pitches, retuned by
+  at most two semitones to your Sa. Each round is played from its recorded
+  Pa pluck, placed on sam; rounds are a whole part of the avartan (or whole
+  avartans) nearest the player's own pace of about 6 s, so the tanpura
+  follows the BPM. The round before rings on under the new Pa.
+- Electronic tanpura box (Sound: Electronic, and for Ma, Ni, Sa or five
+  strings, which the recording does not have): a steady drone with no plucks, made from recorded CC0 plucks:
   each string is a seamless loop of the ringing part of a pluck. First string
   Pa, Ma, Ni or Sa; 4 or 5 strings; two Sa strings a few cents apart; each
   string sounds in turn once per tanpura cycle (a soft rise of about a tenth
@@ -67,8 +74,10 @@ the old copy pick up the new one.
   ones found; the spec's own recommendation (record SFIMP players) still
   stands, and swapping files only needs `data/bols.json` and `sw.js`.
 - Only one recording per stroke loudness, so accents are made with level and tone.
-- The tanpura is a Swar Sangam recorded in C#, with no separate low Sa string:
-  the kharaj plays the Sa drone an octave down. No female (higher) tanpura.
+- The real tanpura is one recording in Pa tuning; its strings cannot be set
+  one by one, and Ma, Ni, Sa or five strings use the electronic box. The
+  electronic box is a Swar Sangam recorded in C#, with no separate low Sa
+  string: the kharaj plays the Sa drone an octave down.
 - The tabla recordings are the best openly licensed ones found, but they are
   few (two or three takes per stroke) and from several sessions. Recording
   SFIMP players, the spec's own first choice, is the way to real quality.

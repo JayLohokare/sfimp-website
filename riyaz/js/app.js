@@ -1,14 +1,14 @@
 // Riyaz UI: wires the controls to the engine, keeps the matra display in step
 // with the sound, and stores settings, presets and practice time on the device.
 
-// The build number is in every file name this page loads (?v=8), in sw.js and
+// The build number is in every file name this page loads (?v=9), in sw.js and
 // in each module. Bump all of them together; tests/run.mjs checks they match.
-import * as engineMod from './engine.js?v=8';
-import * as thekaMod from './theka.js?v=8';
-import * as store from './store.js?v=8';
-import * as tunerMod from './tuner.js?v=8';
+import * as engineMod from './engine.js?v=9';
+import * as thekaMod from './theka.js?v=9';
+import * as store from './store.js?v=9';
+import * as tunerMod from './tuner.js?v=9';
 
-const BUILD = 8;
+const BUILD = 9;
 const { RiyazEngine } = engineMod;
 const { compileTaal, layaName, bandForTempo, BANDS } = thekaMod;
 
@@ -79,7 +79,7 @@ function defaults() {
     saMidi: 49, cents: 0, a4: 440,
     taalId: 'teentaal', variant: 'auto', bpmByTaal: {},
     applyAt: 'sam', stopMode: 'sam', countIn: false, feel: 0.8, humanize: 0.5, wakeLock: false, autoStop: 0, surTabla: false,
-    tanpura: { first: 'Pa', strings: 4, second: 'Ni', movement: 0.5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
+    tanpura: { sound: 'real', first: 'Pa', strings: 4, second: 'Ni', movement: 0.5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
     mix: { master: 0.9, tabla: 0.9, dayan: 1, bayan: 0.85, tanpura: 0.6, panTabla: 0, panTanpura: 0, room: 0.35 },
     favorites: ['teentaal', 'ektaal', 'jhaptaal', 'rupak', 'keherwa'],
     laya: 1, ramp: { on: false, step: 2, every: 4, target: 160 },
@@ -109,7 +109,7 @@ function applySettingsToEngine() {
   engine.setTaal(S.taalId, bpmFor(S.taalId));
   engine.setVariant(S.variant);
   engine.setLaya(S.laya || 1);
-  engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
+  engine.configureTanpura({ sound: S.tanpura.sound, first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
   document.body.classList.toggle('rz-dark', S.theme !== 'light');
   document.body.classList.toggle('rz-light', S.theme === 'light');
 }
@@ -288,8 +288,21 @@ function renderVariantSelect() {
 function renderTanpuraCycle() {
   const taalId = engine.pending.taalId || S.taalId;
   const bpm = bpmFor(taalId) * (S.laya || 1);
-  const m = engine.tanpuraCycleMatras(taalId, bpm);
-  $('tan-speed-out').textContent = `Now: one cycle every ${m} matras (${(m * 60 / bpm).toFixed(1)} s).`;
+  const d = engine.tanpuraCycleDesc(taalId, bpm);
+  const secs = `${d.seconds.toFixed(1)} s`;
+  const tp = S.tanpura;
+  const real = tp.sound !== 'electronic';
+  $('tan-real-note').hidden = !real;
+  document.querySelector('#card-tanpura .rz-electronic').hidden = d.real;
+  if (d.real) {
+    $('tan-real-out').textContent = d.perAvartan === 1 ? `Now: one round per avartan (${secs}).`
+      : d.perAvartan > 1 ? `Now: ${d.perAvartan} rounds per avartan, one every ${secs}.`
+      : `Now: one round every ${Math.round(1 / d.perAvartan)} avartans (${secs}).`;
+  } else {
+    $('tan-real-out').textContent = real ? 'It is recorded in Pa tuning with four strings, so this tuning plays on the electronic tanpura box.' : '';
+    const m = Math.round(d.matras * 100) / 100;
+    $('tan-speed-out').textContent = `Now: one cycle every ${m} matras (${secs}).`;
+  }
 }
 
 function setSeg(id, value) {
@@ -298,6 +311,7 @@ function setSeg(id, value) {
 
 function renderInstruments() {
   const tp = S.tanpura;
+  $('tan-sound').value = tp.sound || 'real';
   setSeg('first-string', tp.first);
   setSeg('string-count', tp.strings);
   $('second-wrap').hidden = tp.strings !== 5;
@@ -503,7 +517,7 @@ function loadPreset(p) {
   engine.tanpuraOctave = S.tanpura.octave;
   engine.setTaal(S.taalId, bpmFor(S.taalId));
   engine.setVariant(S.variant);
-  engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
+  engine.configureTanpura({ sound: S.tanpura.sound, first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
   applyMix();
   renderAll();
   if (!playing.tabla) { renderTaalHeader(); renderGrid(S.taalId, currentBand()); }
@@ -806,7 +820,8 @@ function bindControls() {
   $('humanize').addEventListener('input', e => { S.humanize = Number(e.target.value); save(); engine.humanize = S.humanize; });
 
   // Tanpura
-  segHandler('first-string', v => { S.tanpura.first = v; engine.configureTanpura({ first: v }); });
+  $('tan-sound').addEventListener('change', e => { S.tanpura.sound = e.target.value; save(); engine.configureTanpura({ sound: e.target.value }); renderInstruments(); });
+  segHandler('first-string', v => { S.tanpura.first = v; engine.configureTanpura({ first: v }); renderInstruments(); });
   segHandler('string-count', v => { S.tanpura.strings = Number(v); engine.configureTanpura({ strings: Number(v) }); renderInstruments(); });
   $('second-string').addEventListener('change', e => { S.tanpura.second = e.target.value; save(); engine.configureTanpura({ second: e.target.value }); });
   $('tan-speed').addEventListener('input', e => { S.tanpura.movement = Number(e.target.value); save(); engine.configureTanpura({ movement: S.tanpura.movement }); });

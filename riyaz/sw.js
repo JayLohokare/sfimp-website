@@ -3,20 +3,20 @@
 // together whenever any file changes (tests/run.mjs checks they match), so a
 // phone always swaps the whole set at once.
 
-const VERSION = 'riyaz-v8';
+const VERSION = 'riyaz-v9';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=8',
-  'js/app.js?v=8',
-  'js/engine.js?v=8',
-  'js/theka.js?v=8',
-  'js/store.js?v=8',
-  'js/tuner.js?v=8',
-  'data/taals.json?v=8',
-  'data/bols.json?v=8',
-  'data/raags.json?v=8',
+  'riyaz.css?v=9',
+  'js/app.js?v=9',
+  'js/engine.js?v=9',
+  'js/theka.js?v=9',
+  'js/store.js?v=9',
+  'js/tuner.js?v=9',
+  'data/taals.json?v=9',
+  'data/bols.json?v=9',
+  'data/raags.json?v=9',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -67,6 +67,7 @@ const SAMPLES = [
   'tabla/dhin_3.mp3',
   'tabla/dhin_4.mp3',
   'tanpura/drone_sa.mp3', 'tanpura/drone_pa.mp3',
+  'tanpura/real_pa_46.mp3', 'tanpura/real_pa_50.mp3', 'tanpura/real_pa_54.mp3', 'tanpura/real_pa_58.mp3',
 ].map(f => 'samples/' + f);
 
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
