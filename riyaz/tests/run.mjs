@@ -67,7 +67,7 @@ for (const m of shellBlock.matchAll(/^\s+'([^']+)',$/gm)) {
   for (const m of shellBlock.matchAll(/^\s+'((?:js|data)\/[^']+|riyaz\.css[^']*)',$/gm)) {
     const v = m[1].match(/\?v=(\d+)$/); ok(v, `sw.js saves ${m[1]} with no ?v= number`); note('sw ' + m[1], v[1]);
   }
-  for (const f of ['app.js', 'engine.js', 'theka.js', 'store.js']) {
+  for (const f of ['app.js', 'engine.js', 'theka.js', 'store.js', 'tuner.js']) {
     const src = readFileSync(join(root, 'js', f), 'utf8');
     for (const m of src.matchAll(/from '(\.\/[^']+)'/g)) {
       const v = m[1].match(/\?v=(\d+)$/); ok(v, `${f} imports ${m[1]} with no ?v= number`); note(`${f} import ${m[1]}`, v[1]);
@@ -323,6 +323,76 @@ ok(played.filter(p => p.file === 'tanpura/drone_pa.mp3').length === 1, 'changing
   const flat = av.cells.map(c => e2.velocity(av, c, c.strokes[0], style));
   ok(Math.max(...flat) - Math.min(...flat) < 1e-9, 'feel 0 is flat');
 }
+// Practice tools: layakari, the tempo ramp, the tuner, and soft or strong takes.
+{
+  const mk = () => { const e = new RiyazEngine({ bolTable: bols, taals }); e.ensureContext(); for (const f of allFiles) e.buffers.set(f, { buffer: { file: f }, offset: 0 }); e.loadFile = async (f) => e.buffers.get(f); e.humanize = 0; return e; };
+  const go = (e, secs) => { const end = e.ctx.currentTime + secs; while (e.ctx.currentTime < end) { e.ctx.currentTime += 0.025; e.schedule(); } };
+
+  // Dugun: the theka plays twice as fast, on the same clock, still in madhya.
+  const e4 = mk(); const ev4 = []; e4.on(x => ev4.push(x));
+  e4.setTaal('teentaal', 120); e4.setLaya(2);
+  await e4.startTabla({});
+  go(e4, 20);
+  const c4 = ev4.filter(x => x.type === 'cell');
+  ok(c4.length > 10 && c4.every((c, i) => i === 0 || Math.abs(c.time - c4[i - 1].time - 0.25) < 1e-9), 'dugun at 120 BPM plays a matra every 0.25 s');
+  ok(c4.every(c => c.band === 'madhya'), 'dugun keeps the madhya theka of the base tempo');
+  const sams = c4.filter(c => c.cellIndex === 0).map(c => c.time);
+  ok(sams.length >= 4 && sams.every((t, i) => i === 0 || Math.abs(t - sams[i - 1] - 4) < 1e-9), 'dugun sam comes every 4 s (two avartans per base avartan)');
+  const sw4 = ev4.filter(x => x.type === 'swell');
+  ok(sw4.length === 0 || sw4.every(w => c4.some(c => Math.abs(c.time - w.time) < 1e-9)), 'the tanpura cycle still lands on matras in dugun');
+  // Change to chaugun mid-play: it lands on the next sam, not before.
+  ev4.length = 0; e4.setLaya(4); go(e4, 12);
+  const c4b = ev4.filter(x => x.type === 'cell');
+  const firstChaugun = c4b.find(c => c.laya === 4);
+  ok(firstChaugun && firstChaugun.cellIndex === 0, 'a laya change lands on sam');
+  e4.stopTabla('now');
+
+  // Tempo ramp: +4 BPM every 2 avartans from 100 up to 110.
+  const e5 = mk(); const ev5 = []; e5.on(x => ev5.push(x));
+  e5.setTaal('teentaal', 100);
+  e5.setRamp({ on: true, step: 4, every: 2, target: 110 });
+  await e5.startTabla({});
+  go(e5, 120);
+  const ramps = ev5.filter(x => x.type === 'ramp').map(x => x.bpm);
+  ok(JSON.stringify(ramps) === JSON.stringify([104, 108, 110]), `ramp steps 104, 108, 110 (${ramps.join(', ')})`);
+  ok(e5.ramp.on === false, 'ramp stops at its target');
+  const c5 = ev5.filter(x => x.type === 'cell');
+  const changes = c5.filter((c, i) => i > 0 && c.bpm !== c5[i - 1].bpm);
+  ok(changes.length === 3 && changes.every(c => c.cellIndex === 0), 'every ramp step lands on sam');
+  ok(c5.filter(c => c.cellIndex === 0 && c.bpm === 100).length === 2, 'the first step comes after 2 avartans');
+  e5.stopTabla('now');
+  // A ramp can also slow down.
+  const e6 = mk(); const ev6 = []; e6.on(x => ev6.push(x));
+  e6.setTaal('teentaal', 100); e6.setRamp({ on: true, step: 5, every: 1, target: 90 });
+  await e6.startTabla({}); go(e6, 60);
+  ok(JSON.stringify(ev6.filter(x => x.type === 'ramp').map(x => x.bpm)) === '[95,90]', 'a lower target slows down in steps');
+  e6.stopTabla('now');
+
+  // Soft and strong takes: strong strokes lean to the brighter takes.
+  const e7 = mk(); e7.feel = 1;
+  const br = (f) => (bols.groups.na.files.find(x => (x.file || x) === f) || {}).bright;
+  let hi = 0, lo = 0;
+  for (let i = 0; i < 400; i++) { e7.lastTake.clear(); const a = e7.pickTake('na', 1.15); hi += br(a.entry.buffer.file); e7.lastTake.clear(); const b = e7.pickTake('na', 0.6); lo += br(b.entry.buffer.file); }
+  ok(hi / 400 > lo / 400 + 0.25, `strong na strokes pick brighter takes (${(hi / 400).toFixed(2)} vs ${(lo / 400).toFixed(2)})`);
+  ok(bols.groups.na.files.length >= 6 && bols.groups.ge.files.length >= 6 && bols.groups.dhin.files.length >= 4, 'richer take sets: na 6, ge 6, dhin 4');
+
+  // Tuner
+  const tm = await import('../js/tuner.js');
+  const sr = 48000, N = 2048;
+  for (const hz of [98, 146.83, 277.18, 523.25]) {
+    const buf = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const ph = 2 * Math.PI * hz * i / sr; buf[i] = 0.3 * Math.sin(ph) + 0.15 * Math.sin(2 * ph + 0.4) + 0.08 * Math.sin(3 * ph + 1.1); }
+    const r = tm.detectPitch(buf, sr);
+    ok(r && Math.abs(1200 * Math.log2(r.hz / hz)) < 5, `tuner hears ${hz} Hz (${r ? r.hz.toFixed(2) : 'none'})`);
+  }
+  ok(tm.detectPitch(new Float32Array(N), sr) === null, 'tuner ignores silence');
+  const sa = tm.saFromHz(277.18 * Math.pow(2, 12.3 / 1200), 440);
+  ok(sa.saMidi === 61 && Math.abs(sa.cents - 12.3) < 0.2 && tm.saFromHz(1108.7, 440).saMidi === 61, `Make this my Sa: C#4 +12 c becomes Sa C#4 +12.3, and C#6 folds down to C#4 (${sa.saMidi} ${sa.cents})`);
+  const w = tm.swarFor(207.65, 138.59);
+  ok(w.swar === 'Pa' && Math.abs(w.cents) < 3, 'G#3 over a C#3 Sa reads as Pa');
+  ok(tm.swarFor(146.83, 138.59).swar === 'komal Re', 'D3 over C#3 reads as komal Re');
+}
+
 console.log("cells", cells.length, "worst drift", worst, "doubled", doubled, "count", counts.length, "first after count", firstCell && firstCell.cellIndex);
 console.log(fails ? `\n${fails} check(s) failed` : 'All Riyaz checks passed.');
 process.exit(fails ? 1 : 0);

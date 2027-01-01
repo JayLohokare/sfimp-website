@@ -89,3 +89,18 @@ every file at install (it skips the browser's own cache) and only serves an
 exact match, so a phone never mixes an old file with a new one. If a phone
 still ends up with a broken set, the page clears its saved files and reloads
 once by itself.
+
+## Practice tools
+
+- Tempo ramp (Practice): changes the tempo by a set number of BPM every 1, 2,
+  4 or 8 avartans until it reaches a target, up or down. Each step lands on
+  sam. Changing the tempo by hand pauses it.
+- Laya (transport): thah, dugun or chaugun. The theka plays 2 or 4 times
+  faster on the same clock, keeping the base tempo's theka; a change lands on
+  sam. The tanpura cycle follows the faster rate and still lines up with sam.
+- Tuner (its own drawer): YIN pitch detection on the microphone, shown as the
+  swar against the current Sa with a cents needle. Make this my Sa sets the
+  Sa and fine tune from a held note. Analysis stays on the device.
+- Takes: each group's takes carry a brightness rank; strong strokes (sam,
+  taali) lean toward the brighter takes and soft ones toward the darker.
+  The dayan sits slightly right and the bayan slightly left.

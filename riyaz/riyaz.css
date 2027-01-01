@@ -186,3 +186,15 @@ body.rz-dark .h2-nav-toggle span { background: var(--text); }
     .rz-big { font-size: 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .rz-cell { transition: none; } }
+
+/* Tempo ramp */
+.rz-ramp input[type="number"] { width: 4.2rem; min-height: 34px; padding: .2rem .4rem; border-radius: 8px; border: 1px solid var(--border, #444); background: transparent; color: inherit; font: inherit; }
+.rz-ramp select { min-height: 34px; }
+
+/* Tuner */
+.rz-tuner { margin: .8rem 0 .2rem; text-align: center; }
+.rz-tuner-swar { font-size: 2.2rem; font-weight: 700; min-height: 2.8rem; }
+.rz-tuner-meter { position: relative; height: 10px; margin: .5rem auto; max-width: 320px; border-radius: 6px; background: rgba(127,127,127,.25); }
+.rz-tuner-mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--text-light, #aaa); transform: translateX(-1px); }
+.rz-tuner-needle { position: absolute; top: -5px; width: 6px; height: 20px; border-radius: 3px; background: var(--accent); left: 50%; transform: translateX(-3px); transition: left .12s linear; }
+.rz-tuner-needle.in { background: #4caf50; }

@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Esteban&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../home2.css?v=20261215a">
-    <link rel="stylesheet" href="riyaz.css?v=7">
+    <link rel="stylesheet" href="riyaz.css?v=8">
 </head>
 <body class="rz-dark">
     <!-- Navigation (App Bar + Responsive Drawer) -->
@@ -116,6 +116,7 @@
                 <div class="rz-tempo-foot">
                     <span id="laya">Madhya</span>
                     <label>Theka <select id="variant" aria-label="Theka variant"></select></label>
+                    <label>Laya <select id="layakari" aria-label="Layakari"><option value="1">Thah</option><option value="2">Dugun</option><option value="4">Chaugun</option></select></label>
                     <span class="rz-pending" id="tempo-pending" hidden></span>
                 </div>
             </div>
@@ -193,6 +194,16 @@
                 </div>
                 <div class="rz-row rz-check"><input type="checkbox" id="wake-lock"><label for="wake-lock">Keep the screen on while playing</label></div>
 
+                <h4>Tempo ramp</h4>
+                <div class="rz-row rz-check"><input type="checkbox" id="ramp-on"><label for="ramp-on">Change the tempo as I play, one step at a sam</label></div>
+                <div class="rz-row rz-ramp">
+                    <label for="ramp-step">Step</label>
+                    <input type="number" id="ramp-step" min="1" max="20" step="1" value="2" inputmode="numeric" aria-label="BPM per step"> BPM every
+                    <select id="ramp-every" aria-label="Avartans per step"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select> avartans, up to
+                    <input type="number" id="ramp-target" min="10" max="700" step="1" value="160" inputmode="numeric" aria-label="Target BPM"> BPM
+                </div>
+                <p class="rz-muted" id="ramp-out">A lower target slows the theka down instead. Changing the tempo yourself pauses the ramp.</p>
+
                 <h4>Riyaz timer</h4>
                 <div class="rz-row">
                     <span>This session <strong id="t-session">0:00</strong></span>
@@ -219,6 +230,23 @@
                 <div class="rz-row">
                     <button class="rz-btn" id="preset-export">Export presets</button>
                     <label class="rz-btn rz-file">Import presets<input type="file" id="preset-import" accept="application/json,.json" hidden></label>
+                </div>
+            </div>
+        </details>
+
+        <!-- Tuner drawer -->
+        <details class="rz-card rz-drawer" id="tuner">
+            <summary>Tuner</summary>
+            <div class="rz-drawer-body">
+                <p class="rz-muted">Sing or play a steady note and see which swar it is against your Sa. To tune Riyaz to your bansuri or voice, hold your Sa and press Make this my Sa. The sound is analysed on this device only; nothing is recorded or sent.</p>
+                <div class="rz-row">
+                    <button class="rz-btn" id="tuner-toggle">Start tuner</button>
+                    <button class="rz-btn" id="tuner-set-sa" disabled>Make this my Sa</button>
+                </div>
+                <div class="rz-tuner" aria-live="polite">
+                    <div class="rz-tuner-swar" id="tuner-swar">&ndash;</div>
+                    <div class="rz-tuner-meter" aria-hidden="true"><span class="rz-tuner-mid"></span><span class="rz-tuner-needle" id="tuner-needle"></span></div>
+                    <div class="rz-muted" id="tuner-detail">Works best with the tabla and tanpura stopped, or with headphones.</div>
                 </div>
             </div>
         </details>
@@ -338,6 +366,6 @@
         window.addEventListener('load', () => setTimeout(() => { try { sessionStorage.removeItem(KEY); } catch (e) {} }, 15000));
     })();
     </script>
-    <script type="module" src="js/app.js?v=7" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
+    <script type="module" src="js/app.js?v=8" onerror="window.riyazRecover && window.riyazRecover('app did not load')"></script>
 </body>
 </html>

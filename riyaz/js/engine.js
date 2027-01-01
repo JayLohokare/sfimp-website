@@ -2,10 +2,10 @@
 // AudioContext.currentTime by a lookahead scheduler (25 ms tick). Timing never
 // comes from timer counts, so the cycle does not drift.
 
-import { compileTaal, bandForTempo } from './theka.js?v=7';
+import { compileTaal, bandForTempo } from './theka.js?v=8';
 
 // Every Riyaz file carries the same build number; app.js checks they match.
-export const BUILD = 7;
+export const BUILD = 8;
 
 const TICK_MS = 25;
 const LOOKAHEAD_VISIBLE = 0.12;  // seconds scheduled ahead while on screen
@@ -55,6 +55,9 @@ export class RiyazEngine {
 
     // Pitch
     this.pitch = { saMidi: 49, cents: 0, a4: 440 }; // C#3
+    // Riyaz ramp: change the tempo by `step` BPM every `every` avartans until
+    // it reaches `target`. Steps land on sam, like any tempo change.
+    this.ramp = { on: false, step: 2, every: 4, target: 160, count: 0 };
     this.pendingPitch = null;
     this.surTabla = false;
     this.tanpuraOctave = 'auto';
@@ -65,6 +68,9 @@ export class RiyazEngine {
       running: false, taalId: 'teentaal', variant: 'auto', bpm: 120,
       band: 'madhya', av: null, cellIdx: 0, avartan: 0, nextTime: 0,
       countIn: 0, stopRequest: null, startedAt: 0,
+      // Layakari: 1 = thah, 2 = dugun, 4 = chaugun. The theka plays this many
+      // times faster than the base tempo; sam still falls on the base sam.
+      laya: 1,
     };
     this.pending = {};
     this.voices = { dayan: null, bayan: null, both: null };
@@ -110,7 +116,13 @@ export class RiyazEngine {
     this.tablaPan = pan(); this.tablaGain = g(0.9);
     this.dayanGain = g(1.0); this.bayanGain = g(0.85);
     this.bothGain = g(0.92); // recorded strokes on both drums (dha, dhin)
-    this.dayanGain.connect(this.tablaGain); this.bayanGain.connect(this.tablaGain); this.bothGain.connect(this.tablaGain);
+    // A little width, as if sitting in front of the player: the dayan
+    // slightly to one side, the bayan slightly to the other.
+    const spread = (node, x) => {
+      if (!ctx.createStereoPanner) { node.connect(this.tablaGain); return; }
+      const p = ctx.createStereoPanner(); p.pan.value = x; node.connect(p); p.connect(this.tablaGain);
+    };
+    spread(this.dayanGain, 0.14); spread(this.bayanGain, -0.14); spread(this.bothGain, 0);
     this.tablaGain.connect(this.tablaPan); this.tablaPan.connect(this.master);
     this.tanpuraPan = pan(); this.tanpuraGain = g(0.6); this.tanpuraFade = g(1.0);
     this.tanpuraFade.connect(this.tanpuraGain); this.tanpuraGain.connect(this.tanpuraPan); this.tanpuraPan.connect(this.master);
@@ -192,16 +204,29 @@ export class RiyazEngine {
   loadTanpura() { return Promise.all(Object.values(TANPURA.files).map(f => this.loadFile(f))); }
   loadAll() { return Promise.allSettled(this.allFiles().map(f => this.loadFile(f))); }
 
-  pickTake(group) {
+  pickTake(group, vel = null) {
     const grp = this.bolTable.groups[group];
     if (!grp) return null;
     // Pick a take at random, never the same one twice in a row, from those
-    // already decoded.
+    // already decoded. With a velocity, strong strokes lean toward the
+    // brighter recorded takes and soft ones toward the darker, like a
+    // player's real soft and strong strokes.
     const ready = grp.files.filter(it => this.buffers.has(fileOf(it)));
     if (!ready.length) return null;
     const last = this.lastTake.get(group);
     let pool = ready.length > 1 ? ready.filter(it => fileOf(it) !== last) : ready;
-    const item = pool[Math.floor(this.rand() * pool.length)];
+    let item;
+    const f = Math.max(0, Math.min(1, this.feel));
+    if (vel != null && f > 0 && pool.some(it => typeof it === 'object' && it.bright != null)) {
+      const tb = Math.max(0, Math.min(1, (vel - 0.7) / 0.45));
+      const w = pool.map(it => {
+        const br = typeof it === 'object' && it.bright != null ? it.bright : 0.5;
+        return Math.exp(-(((br - tb) / 0.45) ** 2) * f);
+      });
+      let r = this.rand() * w.reduce((a, x) => a + x, 0);
+      item = pool[pool.length - 1];
+      for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { item = pool[i]; break; } }
+    } else item = pool[Math.floor(this.rand() * pool.length)];
     this.lastTake.set(group, fileOf(item));
     return { entry: this.buffers.get(fileOf(item)), drum: grp.drum, hz: typeof item === 'object' ? item.hz : null };
   }
@@ -266,6 +291,20 @@ export class RiyazEngine {
       this.tabla.taalId = taalId;
       this.tabla.bpm = this.clampBpm(taalId, bpm != null ? bpm : this.tabla.bpm);
     }
+  }
+
+  // The tempo the theka actually plays at: base BPM times the laya.
+  effBpm() { return this.tabla.bpm * (this.tabla.laya || 1); }
+
+  setLaya(l) {
+    l = [1, 2, 4].includes(Number(l)) ? Number(l) : 1;
+    if (this.tabla.running) { this.pending.laya = l; this.emit({ type: 'pending', what: 'laya' }); }
+    else this.tabla.laya = l;
+  }
+
+  setRamp(cfg) {
+    Object.assign(this.ramp, cfg);
+    if (cfg.on) this.ramp.count = 0;
   }
 
   setVariant(v) {
@@ -351,6 +390,7 @@ export class RiyazEngine {
     if (atSam) { delete p.taalId; delete p.taalBpm; }
     if (p.bpm != null) { t.bpm = this.clampBpm(t.taalId, p.bpm); delete p.bpm; changed = true; }
     if (p.variant != null) { t.variant = p.variant; delete p.variant; changed = true; }
+    if (atSam && p.laya != null) { t.laya = p.laya; delete p.laya; changed = true; }
     if (this.pendingPitch) { this.pitch = this.pendingPitch; this.pendingPitch = null; changed = true; }
     return changed;
   }
@@ -474,7 +514,7 @@ export class RiyazEngine {
   // How many matras one tanpura cycle spans: a whole part of the avartan (or
   // a whole number of avartans) whose length is closest to about 4.5 s, so
   // the drone's cycle always lines up with sam and follows the BPM.
-  tanpuraCycleMatras(taalId = this.tabla.taalId, bpm = this.tabla.bpm) {
+  tanpuraCycleMatras(taalId = this.tabla.taalId, bpm = this.effBpm()) {
     const taal = this.taals.get(taalId);
     const m = taal.matras;
     const spm = 60 / bpm;
@@ -488,7 +528,7 @@ export class RiyazEngine {
 
   tanpuraCycleInfo() {
     const matras = this.tanpuraCycleMatras();
-    return { matras, seconds: matras * 60 / this.tabla.bpm };
+    return { matras, seconds: matras * 60 / this.effBpm() };
   }
 
   // How quiet a string gets between its turns: 1 (Steady) keeps every string
@@ -589,13 +629,14 @@ export class RiyazEngine {
     const atSam = t.cellIdx === 0;
     if (atSam || this.applyAt === 'beat') {
       if (atSam && t.stopRequest === 'sam') { this.landAndStop(time); return; }
+      if (atSam && t.avartan > 1) this.rampStep(time);
       const taalBefore = t.taalId;
       if (this.pendingPitch) this.pitchChangeAt = time;
       if (this.applyPending(atSam)) {
         t.band = this.resolveBand(t.taalId, t.variant, t.bpm);
         t.av = this.getCompiled(t.taalId)[t.band];
         if (t.taalId !== taalBefore) this.loadGroups(this.groupsNeeded(t.taalId)).catch(() => {});
-        this.emit({ type: 'changed', time, taalId: t.taalId, band: t.band, bpm: t.bpm, pitch: this.pitch });
+        this.emit({ type: 'changed', time, taalId: t.taalId, band: t.band, bpm: t.bpm, laya: t.laya, pitch: this.pitch });
       } else if (t.variant === 'auto') {
         const b = this.resolveBand(t.taalId, 'auto', t.bpm);
         if (b !== t.band && atSam) { t.band = b; t.av = this.getCompiled(t.taalId)[b]; this.emit({ type: 'changed', time, taalId: t.taalId, band: b, bpm: t.bpm, pitch: this.pitch }); }
@@ -604,14 +645,14 @@ export class RiyazEngine {
     if (t.stopRequest === 'beat') { this.finishStop(time); return; }
 
     const cell = t.av.cells[Math.min(t.cellIdx, t.av.cells.length - 1)];
-    const spm = 60 / t.bpm;
+    const spm = 60 / this.effBpm();
     const cellLen = cell.dur * spm;
     const style = this.bolTable.variantStyles[t.band] || {};
     const rate = this.dayanRate();
-    this.emit({ type: 'cell', time, cellIndex: cell.index, avartan: t.avartan, taalId: t.taalId, band: t.band, bpm: t.bpm, dur: cellLen });
+    this.emit({ type: 'cell', time, cellIndex: cell.index, avartan: t.avartan, taalId: t.taalId, band: t.band, bpm: t.bpm, laya: t.laya, dur: cellLen });
     if (cell.isSam) this.avartanLift = 1 + (this.rand() - 0.5) * 0.06; // each cycle a little different
     if (this.tanpura.running) {
-      const cm = this.tanpuraCycleMatras(t.taalId, t.bpm);
+      const cm = this.tanpuraCycleMatras(t.taalId, this.effBpm());
       const pos = cell.start % cm;
       if (pos < 1e-9 || Math.abs(pos - cm) < 1e-9) {
         this.swellCycle(time, cm * spm);
@@ -634,6 +675,26 @@ export class RiyazEngine {
     if (t.cellIdx >= t.av.cells.length) { t.cellIdx = 0; t.avartan += 1; }
   }
 
+  // One step of the riyaz ramp, checked at each sam after the first. The new
+  // tempo goes in as a pending change, so it lands on this sam.
+  rampStep(time) {
+    const r = this.ramp, t = this.tabla;
+    if (!r.on) return;
+    r.count += 1;
+    if (r.count < Math.max(1, r.every)) return;
+    r.count = 0;
+    const cur = this.pending.bpm != null ? this.pending.bpm : t.bpm;
+    const dir = Math.sign(r.target - cur);
+    if (!dir) { r.on = false; this.emit({ type: 'ramp', time, bpm: cur, done: true }); return; }
+    let next = cur + dir * Math.abs(r.step || 1);
+    if ((dir > 0 && next >= r.target) || (dir < 0 && next <= r.target)) next = r.target;
+    next = this.clampBpm(t.taalId, next);
+    this.pending.bpm = next;
+    const done = next === r.target || next === cur;
+    if (done) r.on = false;
+    this.emit({ type: 'ramp', time, bpm: next, done });
+  }
+
   landAndStop(time) {
     const t = this.tabla;
     this.applyPending(true);
@@ -641,7 +702,7 @@ export class RiyazEngine {
     const cell = this.getCompiled(t.taalId)[band].cells[0];
     const style = this.bolTable.variantStyles[band] || {};
     for (const s of cell.strokes.filter(s => s.at === 0)) this.playBol(s.bol, time, Math.min(1.15, (style.accent || 1.1)), this.dayanRate(), style);
-    this.emit({ type: 'cell', time, cellIndex: 0, avartan: t.avartan, taalId: t.taalId, band, bpm: t.bpm, dur: 60 / t.bpm, landing: true });
+    this.emit({ type: 'cell', time, cellIndex: 0, avartan: t.avartan, taalId: t.taalId, band, bpm: t.bpm, laya: t.laya, dur: 60 / this.effBpm(), landing: true });
     this.finishStop(time + 0.01);
   }
 
@@ -686,7 +747,7 @@ export class RiyazEngine {
     const ref = this.bolTable.reference;
     const closed = ((this.bolTable.strokeKinds || {}).closed || []).includes(bol);
     if (m.both) {
-      const take = this.pickTake(m.both);
+      const take = this.pickTake(m.both, vel);
       if (take) {
         const r = rate * (take.hz ? ref.dayanSaHz / take.hz : 1);
         this.play(take, time, { drum: 'both', gain: vel, vel, rate: r, dest: this.bothGain, closed });
@@ -694,7 +755,7 @@ export class RiyazEngine {
       }
     }
     if (m.dayan) {
-      const take = this.pickTake(m.dayan);
+      const take = this.pickTake(m.dayan, vel);
       if (take) {
         const r = rate * (take.hz ? ref.dayanSaHz / take.hz : 1);
         this.play(take, time, { drum: 'dayan', gain: vel, vel, rate: r, dest: this.dayanGain, closed });
@@ -702,7 +763,7 @@ export class RiyazEngine {
     }
     if (m.bayan) {
       const grp = m.bayan === 'ge' && style.bayanGroup && this.bolTable.groups[style.bayanGroup] ? style.bayanGroup : m.bayan;
-      const take = this.pickTake(grp) || this.pickTake(m.bayan);
+      const take = this.pickTake(grp, vel) || this.pickTake(m.bayan, vel);
       if (take) {
         // The bayan follows the same shift as the dayan, so a recorded dha and
         // a separate ge always sound like the same drum.

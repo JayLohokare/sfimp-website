@@ -3,19 +3,20 @@
 // together whenever any file changes (tests/run.mjs checks they match), so a
 // phone always swaps the whole set at once.
 
-const VERSION = 'riyaz-v7';
+const VERSION = 'riyaz-v8';
 
 const SHELL = [
   './',
   'index.html',
-  'riyaz.css?v=7',
-  'js/app.js?v=7',
-  'js/engine.js?v=7',
-  'js/theka.js?v=7',
-  'js/store.js?v=7',
-  'data/taals.json?v=7',
-  'data/bols.json?v=7',
-  'data/raags.json?v=7',
+  'riyaz.css?v=8',
+  'js/app.js?v=8',
+  'js/engine.js?v=8',
+  'js/theka.js?v=8',
+  'js/store.js?v=8',
+  'js/tuner.js?v=8',
+  'data/taals.json?v=8',
+  'data/bols.json?v=8',
+  'data/raags.json?v=8',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -50,6 +51,21 @@ const SAMPLES = [
   'tabla/geopen_1.mp3',
   'tabla/geopen_2.mp3',
   'tabla/gebend_1.mp3',
+  'tabla/na_3.mp3',
+  'tabla/na_4.mp3',
+  'tabla/na_5.mp3',
+  'tabla/na_6.mp3',
+  'tabla/tin_2.mp3',
+  'tabla/tin_3.mp3',
+  'tabla/tin_4.mp3',
+  'tabla/tun_4.mp3',
+  'tabla/te_3.mp3',
+  'tabla/te_4.mp3',
+  'tabla/ge_4.mp3',
+  'tabla/ge_5.mp3',
+  'tabla/ge_6.mp3',
+  'tabla/dhin_3.mp3',
+  'tabla/dhin_4.mp3',
   'tanpura/drone_sa.mp3', 'tanpura/drone_pa.mp3',
 ].map(f => 'samples/' + f);
 

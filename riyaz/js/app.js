@@ -1,13 +1,14 @@
 // Riyaz UI: wires the controls to the engine, keeps the matra display in step
 // with the sound, and stores settings, presets and practice time on the device.
 
-// The build number is in every file name this page loads (?v=7), in sw.js and
+// The build number is in every file name this page loads (?v=8), in sw.js and
 // in each module. Bump all of them together; tests/run.mjs checks they match.
-import * as engineMod from './engine.js?v=7';
-import * as thekaMod from './theka.js?v=7';
-import * as store from './store.js?v=7';
+import * as engineMod from './engine.js?v=8';
+import * as thekaMod from './theka.js?v=8';
+import * as store from './store.js?v=8';
+import * as tunerMod from './tuner.js?v=8';
 
-const BUILD = 7;
+const BUILD = 8;
 const { RiyazEngine } = engineMod;
 const { compileTaal, layaName, bandForTempo, BANDS } = thekaMod;
 
@@ -18,6 +19,7 @@ const SA_MAX = 64; // E4
 const noteName = (m) => `${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
 const fmtTime = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 const BAND_LABEL = { vilambit: 'Vilambit', madhya: 'Madhya', drut: 'Drut' };
+const LAYA_LABEL = { 1: 'thah', 2: 'dugun', 4: 'chaugun' };
 
 let data, engine, S;
 let ui = { taalId: null, band: null, cells: [], litCell: null, litPart: null, startCell: 0 };
@@ -36,7 +38,7 @@ init().catch(err => {
 });
 
 async function init() {
-  const builds = [engineMod.BUILD, thekaMod.BUILD, store.BUILD];
+  const builds = [engineMod.BUILD, thekaMod.BUILD, store.BUILD, tunerMod.BUILD];
   if (builds.some(b => b !== BUILD)) throw new Error(`Riyaz files are out of step (${builds.join(', ')}, page ${BUILD})`);
   const [taals, bols, raags] = await Promise.all(['taals', 'bols', 'raags'].map(n => fetch(`data/${n}.json?v=${BUILD}`).then(r => r.json())));
   data = { taals: taals.taals, sources: taals.sources, bols, raags: raags.raags };
@@ -47,6 +49,9 @@ async function init() {
   engine = new RiyazEngine({ bolTable: bols, taals: data.taals, sampleBase: 'samples/' });
   engine.on(onEngineEvent);
   applySettingsToEngine();
+  // A ramp never carries over from a last visit; it starts when ticked.
+  S.ramp = { ...(S.ramp || defaults().ramp), on: false };
+  engine.setRamp(S.ramp);
 
   buildSaSelect();
   bindControls();
@@ -77,6 +82,7 @@ function defaults() {
     tanpura: { first: 'Pa', strings: 4, second: 'Ni', movement: 0.5, octave: 'auto', vol: { first: 0.9, sa: 0.8, kharaj: 0.6 } },
     mix: { master: 0.9, tabla: 0.9, dayan: 1, bayan: 0.85, tanpura: 0.6, panTabla: 0, panTanpura: 0, room: 0.35 },
     favorites: ['teentaal', 'ektaal', 'jhaptaal', 'rupak', 'keherwa'],
+    laya: 1, ramp: { on: false, step: 2, every: 4, target: 160 },
     theme: 'dark',
   };
 }
@@ -102,6 +108,7 @@ function applySettingsToEngine() {
   engine.applyAt = S.applyAt;
   engine.setTaal(S.taalId, bpmFor(S.taalId));
   engine.setVariant(S.variant);
+  engine.setLaya(S.laya || 1);
   engine.configureTanpura({ first: S.tanpura.first, second: S.tanpura.second, strings: S.tanpura.strings, movement: S.tanpura.movement, vol: S.tanpura.vol });
   document.body.classList.toggle('rz-dark', S.theme !== 'light');
   document.body.classList.toggle('rz-light', S.theme === 'light');
@@ -255,7 +262,8 @@ function renderTempo() {
   const b = bpmFor(taalId);
   slider.value = b;
   $('bpm').textContent = Number.isInteger(b) ? b : b.toFixed(1);
-  $('laya').textContent = layaName(b);
+  $('laya').textContent = layaName(b) + ((S.laya || 1) > 1 ? ` · ${LAYA_LABEL[S.laya]}` : '');
+  $('layakari').value = String(S.laya || 1);
   if (engine) renderTanpuraCycle();
 }
 
@@ -279,7 +287,7 @@ function renderVariantSelect() {
 // One tanpura cycle, as the tabla's BPM and the taal set it.
 function renderTanpuraCycle() {
   const taalId = engine.pending.taalId || S.taalId;
-  const bpm = bpmFor(taalId);
+  const bpm = bpmFor(taalId) * (S.laya || 1);
   const m = engine.tanpuraCycleMatras(taalId, bpm);
   $('tan-speed-out').textContent = `Now: one cycle every ${m} matras (${(m * 60 / bpm).toFixed(1)} s).`;
 }
@@ -326,6 +334,11 @@ function renderPractice() {
   setSeg('apply-mode', S.applyAt);
   $('wake-lock').checked = S.wakeLock;
   $('auto-stop').value = String(S.autoStop);
+  const r = S.ramp || {};
+  $('ramp-on').checked = !!r.on;
+  $('ramp-step').value = r.step ?? 2;
+  $('ramp-every').value = String(r.every ?? 4);
+  $('ramp-target').value = r.target ?? 160;
 }
 
 function renderMixer() {
@@ -395,8 +408,13 @@ function toggleFav(id) {
   save(); renderTaalList(); renderFavs();
 }
 
-function setTempo(b) {
+function setTempo(b, fromRamp = false) {
   b = clampBpm(S.taalId, Math.round(b * 10) / 10);
+  if (!fromRamp && S.ramp && S.ramp.on && playing.tabla) {
+    S.ramp.on = false; engine.setRamp({ on: false });
+    $('ramp-on').checked = false;
+    $('ramp-out').textContent = 'Ramp paused because you changed the tempo. Tick the box to carry on from here.';
+  }
   S.bpmByTaal[S.taalId] = b;
   save();
   if (engine.pending.taalId && engine.pending.taalId === S.taalId) engine.pending.taalBpm = b;
@@ -520,7 +538,9 @@ function onEngineEvent(ev) {
     case 'stopping':
       playing.stopping = true; renderPlayState(); break;
     case 'changed':
-      queue.push({ type: 'changed', time: ev.time, taalId: ev.taalId, band: ev.band, bpm: ev.bpm }); break;
+      queue.push({ type: 'changed', time: ev.time, taalId: ev.taalId, band: ev.band, bpm: ev.bpm, laya: ev.laya }); break;
+    case 'ramp':
+      queue.push({ type: 'ramp', time: ev.time, bpm: ev.bpm, done: ev.done }); break;
   }
 }
 
@@ -536,6 +556,13 @@ function frame() {
 }
 
 function handleHeard(ev) {
+  if (ev.type === 'ramp') {
+    S.bpmByTaal[S.taalId] = ev.bpm; save();
+    renderTempo(); renderVariantSelect();
+    if (ev.done) { S.ramp.on = false; save(); $('ramp-on').checked = false; }
+    $('ramp-out').textContent = ev.done ? `Ramp finished at ${ev.bpm} BPM.` : `Now ${ev.bpm} BPM. Next step in ${S.ramp.every} avartan${S.ramp.every > 1 ? 's' : ''}.`;
+    return;
+  }
   if (ev.type === 'changed') {
     if (ev.taalId !== ui.taalId || ev.band !== ui.band) { renderTaalHeader(ev.taalId, ev.band); renderGrid(ev.taalId, ev.band); }
     clearPending();
@@ -790,6 +817,26 @@ function bindControls() {
 
   // Practice
   $('count-in').addEventListener('change', e => { S.countIn = e.target.checked; save(); });
+  const readRamp = () => {
+    const step = Math.max(1, Math.min(20, Math.round(Number($('ramp-step').value) || 2)));
+    const every = Number($('ramp-every').value) || 4;
+    const target = clampBpm(S.taalId, Math.round(Number($('ramp-target').value) || 160));
+    S.ramp = { on: $('ramp-on').checked, step, every, target };
+    save();
+    engine.setRamp(S.ramp);
+    const cur = bpmFor(S.taalId);
+    $('ramp-out').textContent = !S.ramp.on ? 'A lower target slows the theka down instead. Changing the tempo yourself pauses the ramp.'
+      : target === cur ? `You are already at ${target} BPM.`
+      : `${target > cur ? 'Up' : 'Down'} ${step} BPM every ${every} avartan${every > 1 ? 's' : ''}, from ${cur} to ${target} BPM. Steps land on sam.`;
+  };
+  for (const id of ['ramp-on', 'ramp-step', 'ramp-every', 'ramp-target']) $(id).addEventListener('change', readRamp);
+  $('layakari').addEventListener('change', e => {
+    S.laya = Number(e.target.value) || 1; save();
+    engine.setLaya(S.laya);
+    renderTempo();
+    if (playing.tabla) showPending('tempo-pending', `${LAYA_LABEL[S.laya][0].toUpperCase() + LAYA_LABEL[S.laya].slice(1)} from the next sam`);
+  });
+  bindTuner();
   segHandler('stop-mode', v => { S.stopMode = v; });
   segHandler('apply-mode', v => { S.applyAt = v; engine.applyAt = v; });
   $('wake-lock').addEventListener('change', e => { S.wakeLock = e.target.checked; save(); wakeLock(S.wakeLock && (playing.tabla || playing.tanpura)); });
@@ -890,6 +937,59 @@ function onTap() {
 }
 
 let toastTimer = null;
+// ---------------------------------------------------------------------------
+// Tuner
+
+let tuner = null, lastReading = null;
+function bindTuner() {
+  $('tuner-toggle').addEventListener('click', async () => {
+    if (tuner && tuner.running) { stopTuner(); return; }
+    tuner = new tunerMod.Tuner(showReading);
+    try {
+      engine.ensureContext();
+      await tuner.start(engine.ctx);
+      $('tuner-toggle').textContent = 'Stop tuner';
+      $('tuner-detail').textContent = 'Listening. Hold a steady note.';
+    } catch (e) {
+      tuner = null;
+      $('tuner-detail').textContent = e && e.name === 'NotAllowedError'
+        ? 'The microphone is blocked for this page. Allow it in the browser\'s site settings, then try again.'
+        : 'The microphone could not start in this browser.';
+    }
+  });
+  $('tuner-set-sa').addEventListener('click', () => {
+    if (!lastReading) return;
+    const p = tunerMod.saFromHz(lastReading.hz, S.a4, SA_MIN, SA_MAX);
+    setPitch(p);
+    toast(`Sa is now ${noteName(p.saMidi)} ${p.cents >= 0 ? '+' : ''}${p.cents.toFixed(1)} cents.`);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopTuner(); });
+}
+
+function stopTuner() {
+  if (tuner) tuner.stop();
+  tuner = null; lastReading = null;
+  $('tuner-toggle').textContent = 'Start tuner';
+  $('tuner-set-sa').disabled = true;
+  $('tuner-swar').textContent = '\u2013';
+  $('tuner-needle').style.left = '50%';
+  $('tuner-needle').classList.remove('in');
+  $('tuner-detail').textContent = 'Works best with the tabla and tanpura stopped, or with headphones.';
+}
+
+function showReading(r) {
+  if (!r) { $('tuner-set-sa').disabled = !lastReading; return; }
+  const sa = engine.saHz();
+  const w = tunerMod.swarFor(r.hz, sa);
+  const m = 69 + 12 * Math.log2(r.hz / S.a4);
+  $('tuner-swar').textContent = w.swar;
+  const c = Math.max(-50, Math.min(50, w.cents));
+  $('tuner-needle').style.left = `${50 + c}%`;
+  $('tuner-needle').classList.toggle('in', Math.abs(c) < 5);
+  $('tuner-detail').textContent = `${noteName(Math.round(m))} · ${r.hz.toFixed(1)} Hz · ${c >= 0 ? '+' : ''}${c.toFixed(0)} cents from ${w.swar}`;
+  if (r.steady) { lastReading = r; $('tuner-set-sa').disabled = false; }
+}
+
 function toast(msg, ms = 3000) {
   const el = $('toast');
   el.textContent = msg; el.classList.add('show');
